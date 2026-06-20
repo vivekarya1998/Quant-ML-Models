@@ -1,0 +1,1580 @@
+<!--Command to Run: python3 -m http.server 5757 --bind 0.0.0.0 -->
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NIFTY ORS Analyzer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #080c10;
+      --panel: #0e1318;
+      --border: #1e2730;
+      --border2: #2a3540;
+      --text: #cdd9e5;
+      --muted: #636e7b;
+      --accent: #388bfd;
+      --green: #3fb950;
+      --red: #f85149;
+      --orange: #d29922;
+      --yellow: #e3b341;
+      --purple: #bc8cff;
+      --cyan: #39d353;
+      --font: 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      min-height: 100vh;
+    }
+
+    /* ── TOP NAV ── */
+    .nav {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-logo {
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      white-space: nowrap;
+    }
+
+    .nav-sep {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+    }
+
+    .nav-tag {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--border);
+      border-radius: 3px;
+      padding: 2px 6px;
+      letter-spacing: 1px;
+    }
+
+    .nav-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+
+
+
+    /* ── UPLOAD ZONE ── */
+    #uploadZone {
+      margin: 24px 20px;
+      border: 2px dashed var(--border2);
+      border-radius: 10px;
+      padding: 48px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+
+    #uploadZone:hover,
+    #uploadZone.drag {
+      border-color: var(--accent);
+      background: rgba(56, 139, 253, .05);
+    }
+
+    .upload-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    .upload-title {
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .upload-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-family: var(--font);
+      font-size: 12px;
+      cursor: pointer;
+      margin-top: 14px;
+      transition: opacity .2s;
+    }
+
+    .btn:hover {
+      opacity: .85;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border2);
+      color: var(--muted);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      opacity: 1;
+    }
+
+
+    /* ── LOADED FILES BAR ── */
+    #filesBar {
+      display: none;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .file-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--border);
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: border-color .15s;
+    }
+
+    .file-chip:hover {
+      border-color: var(--accent);
+    }
+
+    .file-chip.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .file-chip .del {
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .file-chip .del:hover {
+      color: var(--red);
+    }
+
+    #addMoreBtn {
+      font-size: 11px;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    #mainApp {
+      display: none;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 0;
+      height: calc(100vh - 100px);
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sidebar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 0 2px;
+    }
+
+    select,
+    .select-styled {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border2);
+      border-radius: 5px;
+      padding: 7px 10px;
+      font-family: var(--font);
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23636e7b'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+    }
+
+    select:hover,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .stat-val.green {
+      color: var(--green);
+    }
+
+    .stat-val.red {
+      color: var(--red);
+    }
+
+    .stat-val.orange {
+      color: var(--orange);
+    }
+
+    .signal-box {
+      border-radius: 6px;
+      padding: 10px 12px;
+      border: 1px solid;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .signal-box.bullish {
+      background: rgba(63, 185, 80, .08);
+      border-color: rgba(63, 185, 80, .3);
+      color: var(--green);
+    }
+
+    .signal-box.bearish {
+      background: rgba(248, 81, 73, .08);
+      border-color: rgba(248, 81, 73, .3);
+      color: var(--red);
+    }
+
+    .signal-box.neutral {
+      background: rgba(99, 110, 123, .08);
+      border-color: rgba(99, 110, 123, .3);
+      color: var(--muted);
+    }
+
+    .signal-box.caution {
+      background: rgba(210, 153, 34, .08);
+      border-color: rgba(210, 153, 34, .3);
+      color: var(--orange);
+    }
+
+    .signal-title {
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+    }
+
+    /* levels */
+    .level-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .level-row:last-child {
+      border-bottom: none;
+    }
+
+    .level-label {
+      color: var(--muted);
+    }
+
+    .level-val {
+      font-weight: bold;
+    }
+
+    .level-val.green {
+      color: var(--green);
+    }
+
+    .level-val.red {
+      color: var(--red);
+    }
+
+    .level-val.orange {
+      color: var(--orange);
+    }
+
+    .level-val.yellow {
+      color: var(--yellow);
+    }
+
+    /* trade zones */
+    .trade-zone {
+      padding: 8px 12px;
+      border-radius: 5px;
+      font-size: 11px;
+      line-height: 1.6;
+      border-left: 3px solid;
+    }
+
+    .trade-zone.buy {
+      border-color: var(--green);
+      background: rgba(63, 185, 80, .06);
+    }
+
+    .trade-zone.sell {
+      border-color: var(--red);
+      background: rgba(248, 81, 73, .06);
+    }
+
+    .trade-zone.wait {
+      border-color: var(--orange);
+      background: rgba(210, 153, 34, .06);
+    }
+
+    .tz-head {
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 3px;
+    }
+
+    .tz-head.green {
+      color: var(--green);
+    }
+
+    .tz-head.red {
+      color: var(--red);
+    }
+
+    .tz-head.orange {
+      color: var(--orange);
+    }
+
+    /* ── CHART AREA ── */
+    .chart-area {
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ratio-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: var(--text);
+    }
+
+    .ratio-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .top-stats {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .ts-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-items: flex-end;
+    }
+
+    .ts-label {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .ts-val {
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .chart-card-title {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    .chart-wrap {
+      position: relative;
+    }
+
+    /* Raw data table */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+      color: var(--muted);
+      text-align: left;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    td {
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:hover td {
+      background: var(--border);
+    }
+
+    .td-green {
+      color: var(--green);
+    }
+
+    .td-red {
+      color: var(--red);
+    }
+
+    .td-orange {
+      color: var(--orange);
+    }
+
+    .td-muted {
+      color: var(--muted);
+    }
+
+    .signal-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: bold;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 3px;
+      letter-spacing: .5px;
+    }
+
+    .sb-buy {
+      background: rgba(63, 185, 80, .15);
+      color: var(--green);
+    }
+
+    .sb-sell {
+      background: rgba(248, 81, 73, .15);
+      color: var(--red);
+    }
+
+    .sb-wait {
+      background: rgba(210, 153, 34, .15);
+      color: var(--orange);
+    }
+
+    .sb-neutral {
+      background: rgba(99, 110, 123, .15);
+      color: var(--muted);
+    }
+
+    /* Distribution bar */
+    .dist-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .dist-fill {
+      height: 100%;
+      border-radius: 3px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 3px;
+    }
+
+    /* empty state */
+    .empty {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+
+      .sidebar {
+        height: auto;
+        max-height: 50vh;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- NAV -->
+  <div class="nav">
+    <div class="nav-logo">⬡ ORS ANALYZER</div>
+    <div class="nav-sep"></div>
+    <div class="nav-tag">NIFTY OPTIONS</div>
+    <div class="nav-right">
+      <div class="status-dot"></div>
+      <span style="font-size:11px;color:var(--muted)" id="navInfo">No data loaded</span>
+    </div>
+  </div>
+
+  <!-- FILES BAR -->
+  <div id="filesBar">
+    <span
+      style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;white-space:nowrap">Loaded
+      Files:</span>
+    <div id="fileChips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1"></div>
+    <button class="btn btn-sm btn-ghost" id="addMoreBtn" onclick="document.getElementById('fileInput').click()">+ Add
+      File</button>
+  </div>
+
+  UPLOAD ZONE
+  <div id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon">📊</div>
+    <div class="upload-title">Drop your ORS Excel files here</div>
+    <div class="upload-sub">Supports <strong>Ratios_NIFTY_CE_PE_YYYY-MM-DD.xlsx</strong> format · Multiple dates
+      supported</div>
+    <button class="btn" onclick="event.stopPropagation();document.getElementById('fileInput').click()">📂 Browse
+      Files</button>
+    <div style="margin-top:12px;font-size:11px;color:var(--muted)">You can load multiple files for different dates and
+      switch between them</div>
+  </div>
+  <input type="file" id="fileInput" accept=".xlsx,.xls" multiple>
+
+  <!-- MAIN APP -->
+  <div id="mainApp">
+    <div class="layout">
+
+      <!-- SIDEBAR -->
+      <div class="sidebar">
+
+        <div class="sidebar-section">
+          <div class="sidebar-label">Date</div>
+          <select id="dateSel"></select>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-label">Width / Type</div>
+          <select id="sheetSel"></select>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-label">ORS Ratio</div>
+          <select id="ratioSel"></select>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="stat-card">
+          <div class="stat-grid">
+            <div class="stat-item">
+              <div class="stat-label">Open</div>
+              <div class="stat-val" id="sO">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Close</div>
+              <div class="stat-val" id="sC">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">High</div>
+              <div class="stat-val green" id="sH">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Low</div>
+              <div class="stat-val red" id="sL">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Mean</div>
+              <div class="stat-val orange" id="sMn">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Std Dev</div>
+              <div class="stat-val" id="sStd">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Change</div>
+              <div class="stat-val" id="sChg">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Data Pts</div>
+              <div class="stat-val" id="sPts">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signal Box -->
+        <div id="signalBox" class="signal-box neutral">
+          <div class="signal-title" id="signalTitle">⚡ SIGNAL</div>
+          <div id="signalText">Select a ratio to see signal</div>
+        </div>
+
+        <!-- Key Levels -->
+        <div class="stat-card">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">
+            Key Levels</div>
+          <div class="level-row"><span class="level-label">Extreme High</span><span class="level-val red"
+              id="lEH">—</span></div>
+          <div class="level-row"><span class="level-label">High (mean+σ)</span><span class="level-val orange"
+              id="lH">—</span></div>
+          <div class="level-row"><span class="level-label">Mean</span><span class="level-val yellow" id="lM">—</span>
+          </div>
+          <div class="level-row"><span class="level-label">Low (mean−σ)</span><span class="level-val orange"
+              id="lLv">—</span></div>
+          <div class="level-row"><span class="level-label">Extreme Low</span><span class="level-val green"
+              id="lEL">—</span></div>
+        </div>
+
+        <!-- Trade Zones -->
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Trade Zones</div>
+        <div class="trade-zone buy">
+          <div class="tz-head green">▲ BUY ZONE</div>
+          <div id="tzBuy">—</div>
+        </div>
+        <div class="trade-zone sell">
+          <div class="tz-head red">▼ SELL ZONE</div>
+          <div id="tzSell">—</div>
+        </div>
+        <div class="trade-zone wait">
+          <div class="tz-head orange">◈ WAIT ZONE</div>
+          <div id="tzWait">—</div>
+        </div>
+
+        <!-- Distribution -->
+        <div class="stat-card">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">
+            Value Distribution</div>
+          <div class="level-row"><span class="level-label">Above High</span><span class="level-val red" id="dH">—</span>
+          </div>
+          <div class="level-row"><span class="level-label">In Mid Range</span><span class="level-val yellow"
+              id="dM">—</span></div>
+          <div class="level-row"><span class="level-label">Below Low</span><span class="level-val green"
+              id="dL">—</span></div>
+        </div>
+
+      </div><!-- /sidebar -->
+
+      <!-- CHART AREA -->
+      <div class="chart-area">
+
+        <div class="chart-header">
+          <div>
+            <div class="ratio-title" id="chartTitle">Select a date and ratio</div>
+            <div class="ratio-sub" id="chartSub">Load an Excel file to begin</div>
+          </div>
+          <div class="top-stats">
+            <div class="ts-item">
+              <div class="ts-label">Last Value</div>
+              <div class="ts-val" id="tsLast">—</div>
+            </div>
+            <div class="ts-item">
+              <div class="ts-label">Day Change</div>
+              <div class="ts-val" id="tsChg">—</div>
+            </div>
+            <div class="ts-item">
+              <div class="ts-label">Trend</div>
+              <div class="ts-val" id="tsTrend">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main chart -->
+        <div class="chart-card">
+          <div class="chart-card-title">ORS Ratio — Intraday Price Chart</div>
+          <div class="chart-wrap"><canvas id="mainChart" height="220"></canvas></div>
+        </div>
+
+        <!-- Z-Score chart -->
+        <div class="chart-card">
+          <div class="chart-card-title">Z-Score (Deviation from Mean) — Trade Signal Overlay</div>
+          <div class="chart-wrap"><canvas id="zsChart" height="120"></canvas></div>
+        </div>
+
+        <!-- Data table -->
+        <div class="chart-card">
+          <div class="chart-card-title">Raw Data with Trade Signals</div>
+          <div class="table-wrap">
+            <table id="dataTable">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Value</th>
+                  <th>Z-Score</th>
+                  <th>vs Mean</th>
+                  <th>Signal</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody">
+                <tr>
+                  <td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">No data loaded</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /chart-area -->
+    </div><!-- /layout -->
+  </div><!-- /mainApp -->
+
+  <script>
+    // ─────────────────────────────────────────
+    // STATE
+    // ─────────────────────────────────────────
+    const state = {
+      files: {},      // dateKey → { sheets: { sheetLabel: { ratios: [], data: {} } }, meta: {} }
+      activeDate: null,
+      activeSheet: null,
+      activeRatio: null
+    };
+
+    // Charts
+    let mainChart = null, zsChart = null;
+
+    // ─────────────────────────────────────────
+    // FILE LOADING
+    // ─────────────────────────────────────────
+    function extractDateFromFilename(name) {
+      const m = name.match(/(\d{4}-\d{2}-\d{2})/);
+      if (m) return m[1];
+      const m2 = name.match(/(\d{8})/);
+      if (m2) return m2[1].replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+      return name.replace(/[^\w]/g, '_').replace('.xlsx', '').replace('.xls', '');
+    }
+
+
+
+    function parseSheet(wb, sheetName) {
+      const ws = wb.Sheets[sheetName];
+      if (!ws) return null;
+
+      const json = XLSX.utils.sheet_to_json(ws, {
+        header: 1,
+        defval: null
+      });
+
+      if (!json || json.length < 2) return null;
+
+      const headerRow = json[0];
+
+      // First col is ratio name label, rest are times
+      const times = [];
+
+      for (let i = 1; i < headerRow.length; i++) {
+        const v = headerRow[i];
+        if (v == null) continue;
+
+        let tStr;
+
+        if (typeof v === 'number') {
+          const totalSec = Math.round(v * 86400);
+          const h = Math.floor(totalSec / 3600);
+          const m = Math.floor((totalSec % 3600) / 60);
+          const s = totalSec % 60;
+
+          tStr =
+            `${String(h).padStart(2, '0')}:` +
+            `${String(m).padStart(2, '0')}:` +
+            `${String(s).padStart(2, '0')}`;
+        } else {
+          tStr = String(v).trim();
+        }
+
+        times.push({
+          col: i,
+          time: tStr
+        });
+      }
+
+      const ratios = [];
+      const data = {};
+
+      // NEW
+      const spotData = [];
+
+      for (let r = 1; r < json.length; r++) {
+
+        const row = json[r];
+
+        if (!row || !row[0]) continue;
+
+        const rowName = String(row[0]).trim();
+        console.log("Row Name:", rowName);
+        if (!rowName) continue;
+
+        // ==========================
+        // SPOT ROW
+        // ==========================
+        if (rowName.toUpperCase() === "SPOT") {
+
+          for (const t of times) {
+
+            const val = row[t.col];
+
+            if (
+              val !== null &&
+              val !== undefined &&
+              val !== '' &&
+              !isNaN(Number(val))
+            ) {
+              spotData.push({
+                time: t.time,
+                value: Number(val)
+              });
+            }
+          }
+
+          continue;
+        }
+
+        console.log("spot data: ", rowName,  spotData)
+
+        // ==========================
+        // RATIO ROWS
+        // ==========================
+        ratios.push(rowName);
+
+        const pairs = [];
+
+        for (const t of times) {
+
+          const val = row[t.col];
+
+          if (
+            val !== null &&
+            val !== undefined &&
+            val !== '' &&
+            !isNaN(Number(val))
+          ) {
+            pairs.push({
+              time: t.time,
+              value: Number(val)
+            });
+          }
+        }
+
+        if (pairs.length > 0) {
+          data[rowName] = pairs;
+        }
+      }
+
+      return {
+        ratios,
+        data,
+        spotData
+      };
+    }
+
+
+    async function loadFile(file) {
+      const dateKey = extractDateFromFilename(file.name);
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+
+      const sheets = {};
+      for (const sn of wb.SheetNames) {
+        const label = sn.replace(/NIFTY\s+\d+[A-Z]+\d+\s+/i, '').trim();
+        const parsed = parseSheet(wb, sn);
+        if (parsed && parsed.ratios.length > 0) {
+          sheets[label] = parsed;
+        }
+      }
+
+      state.files[dateKey] = { sheets, fileName: file.name, sheetNames: Object.keys(sheets) };
+      return dateKey;
+    }
+
+    document.getElementById('fileInput').addEventListener('change', async function (e) {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      document.getElementById('uploadZone').style.display = 'none';
+
+      for (const f of files) {
+        const dk = await loadFile(f);
+        console.log('Loaded:', dk);
+      }
+
+      renderFilesBar();
+      if (!state.activeDate) {
+        const firstDate = Object.keys(state.files)[0];
+        activateDate(firstDate);
+      }
+      this.value = '';
+    });
+
+    // Drag & drop
+    const uz = document.getElementById('uploadZone');
+    uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('drag'); });
+    uz.addEventListener('dragleave', () => uz.classList.remove('drag'));
+    uz.addEventListener('drop', async e => {
+      e.preventDefault(); uz.classList.remove('drag');
+      const files = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.xlsx') || f.name.endsWith('.xls'));
+      if (!files.length) return;
+      uz.style.display = 'none';
+      for (const f of files) await loadFile(f);
+      renderFilesBar();
+      if (!state.activeDate) activateDate(Object.keys(state.files)[0]);
+    });
+
+    function renderFilesBar() {
+      const bar = document.getElementById('filesBar');
+      const chips = document.getElementById('fileChips');
+      bar.style.display = 'flex';
+      chips.innerHTML = '';
+      for (const dk of Object.keys(state.files)) {
+        const chip = document.createElement('div');
+        chip.className = 'file-chip' + (dk === state.activeDate ? ' active' : '');
+        chip.dataset.date = dk;
+        chip.innerHTML = `<span>📅 ${dk}</span><span class="del" data-date="${dk}">×</span>`;
+        chip.querySelector('span:first-child').onclick = () => activateDate(dk);
+        chip.querySelector('.del').onclick = e => { e.stopPropagation(); removeFile(dk); };
+        chips.appendChild(chip);
+      }
+    }
+
+    function removeFile(dk) {
+      delete state.files[dk];
+      if (state.activeDate === dk) {
+        state.activeDate = null;
+        const remaining = Object.keys(state.files);
+        if (remaining.length) activateDate(remaining[0]);
+        else {
+          document.getElementById('mainApp').style.display = 'none';
+          document.getElementById('uploadZone').style.display = 'block';
+          document.getElementById('filesBar').style.display = 'none';
+        }
+      }
+      renderFilesBar();
+    }
+
+    // ─────────────────────────────────────────
+    // ACTIVATE DATE / SHEET / RATIO
+    // ─────────────────────────────────────────
+    function activateDate(dk) {
+      state.activeDate = dk;
+      renderFilesBar();
+      document.getElementById('mainApp').style.display = 'block';
+
+      const fd = state.files[dk];
+      document.getElementById('navInfo').textContent = `📅 ${dk}  ·  ${fd.sheetNames.length} sheets`;
+
+      // Populate date select
+      const dateSel = document.getElementById('dateSel');
+      dateSel.innerHTML = '';
+      for (const d of Object.keys(state.files)) {
+        const o = document.createElement('option');
+        o.value = d; o.textContent = d;
+        dateSel.appendChild(o);
+      }
+      dateSel.value = dk;
+
+      // Populate sheets
+      const sheetSel = document.getElementById('sheetSel');
+      sheetSel.innerHTML = '';
+      for (const sn of fd.sheetNames) {
+        const o = document.createElement('option');
+        o.value = sn; o.textContent = sn;
+        sheetSel.appendChild(o);
+      }
+      // Pick default: CE 100 or first
+      const defSheet = fd.sheetNames.find(s => s === 'CE 100') || fd.sheetNames[0];
+      sheetSel.value = defSheet;
+      activateSheet(defSheet);
+    }
+
+    function activateSheet(sn) {
+      state.activeSheet = sn;
+      const fd = state.files[state.activeDate];
+      const sheet = fd.sheets[sn];
+      const ratioSel = document.getElementById('ratioSel');
+      ratioSel.innerHTML = '';
+      for (const r of sheet.ratios) {
+        const o = document.createElement('option');
+        o.value = r; o.textContent = r;
+        ratioSel.appendChild(o);
+      }
+      // Default: prefer 24700
+      const defRatio = sheet.ratios.find(r => r.includes('24700') && r.includes('24800'))
+        || sheet.ratios.find(r => r.includes('24700'))
+        || sheet.ratios[Math.floor(sheet.ratios.length / 2)];
+      if (defRatio) ratioSel.value = defRatio;
+      activateRatio(ratioSel.value);
+    }
+
+    function activateRatio(ratio) {
+      state.activeRatio = ratio;
+      const fd = state.files[state.activeDate];
+      const sheet = fd.sheets[state.activeSheet];
+      const pairs = sheet.data[ratio];
+      if (!pairs || pairs.length === 0) {
+        document.getElementById('chartTitle').textContent = ratio;
+        document.getElementById('chartSub').textContent = 'No data available';
+        return;
+      }
+      renderAll(ratio, pairs, state.activeSheet, state.activeDate);
+    }
+
+    // ─────────────────────────────────────────
+    // RENDER
+    // ─────────────────────────────────────────
+    function computeStats(vals) {
+      const n = vals.length;
+      const open = vals[0], close = vals[n - 1];
+      const high = Math.max(...vals), low = Math.min(...vals);
+      const mean = vals.reduce((a, b) => a + b, 0) / n;
+      const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
+      const std = Math.sqrt(variance);
+      const change = close - open;
+      const changePct = open !== 0 ? (change / Math.abs(open) * 100) : 0;
+
+      const extHigh = mean + 2 * std;
+      const high1 = mean + std;
+      const low1 = mean - std;
+      const extLow = mean - 2 * std;
+
+      const aboveHigh = vals.filter(v => v > high1).length;
+      const belowLow = vals.filter(v => v < low1).length;
+      const inMid = n - aboveHigh - belowLow;
+
+      return {
+        n, open, close, high, low, mean, std, change, changePct,
+        extHigh, high1, low1, extLow, aboveHigh, belowLow, inMid
+      };
+    }
+
+    function getSignal(last, mean, std, change, sheetLabel) {
+      const z = std > 0 ? (last - mean) / std : 0;
+      const isCE = sheetLabel.includes('CE');
+      const isPE = sheetLabel.includes('PE');
+
+      let sig = 'neutral', title = '— NEUTRAL', text = '';
+
+      if (isCE) {
+        // CE ORS: High value = upper CE premium falling (lower CE dominant) = bearish market positioning
+        // CE ORS falling = upper strike catching up = market moving towards upper strike = bullish
+        // CE ORS near extreme low + trending up = best BUY signal
+        if (z < -1.5) {
+          sig = 'bullish'; title = '▲ STRONG BUY SIGNAL';
+          text = `CE ORS at extreme low (Z=${z.toFixed(2)}). Lower CE premium collapsing relative to upper CE. Indicates strong upward momentum. Upper strike becoming ATM. Consider buying CE at upper strike.`;
+        } else if (z < -0.8) {
+          sig = 'bullish'; title = '▲ BUY ZONE';
+          text = `CE ORS below mean (Z=${z.toFixed(2)}). Market leaning bullish. Lower CE losing premium advantage. Watch for continued drop to confirm entry.`;
+        } else if (z > 1.5) {
+          sig = 'bearish'; title = '▼ STRONG SELL SIGNAL';
+          text = `CE ORS at extreme high (Z=${z.toFixed(2)}). Lower CE vastly more expensive than upper CE. Spot well below lower strike. Selling CE or buying PE favored.`;
+        } else if (z > 0.8) {
+          sig = 'bearish'; title = '▼ SELL ZONE';
+          text = `CE ORS above mean (Z=${z.toFixed(2)}). Lower CE premium expanding. Bearish positioning. Consider selling CE or hedging longs.`;
+        } else if (Math.abs(z) < 0.3) {
+          sig = 'caution'; title = '◈ RANGE / TRANSITION';
+          text = `CE ORS near mean (Z=${z.toFixed(2)}). Price ratio balanced. Spot near mid-range. Wait for breakout direction before trading.`;
+        } else {
+          sig = 'neutral'; title = '— WATCH';
+          text = `CE ORS in neutral zone (Z=${z.toFixed(2)}). No clear edge. Monitor for extremes before entering.`;
+        }
+      } else if (isPE) {
+        // PE ORS: High = upper PE (lower strike) much costlier = spot near upper strike = bearish
+        // PE ORS rising = bearish; PE ORS falling = bullish
+        if (z > 1.5) {
+          sig = 'bearish'; title = '▼ STRONG SELL SIGNAL';
+          text = `PE ORS at extreme high (Z=${z.toFixed(2)}). Upper put extremely expensive. Heavy PUT buying at lower strikes. Strong bearish sentiment. Consider selling CE or buying PE.`;
+        } else if (z > 0.8) {
+          sig = 'bearish'; title = '▼ SELL / HEDGE ZONE';
+          text = `PE ORS elevated (Z=${z.toFixed(2)}). Increased put premium. Bearish bias building. Good level to hedge longs or initiate puts.`;
+        } else if (z < -1.5) {
+          sig = 'bullish'; title = '▲ STRONG BUY SIGNAL';
+          text = `PE ORS at extreme low (Z=${z.toFixed(2)}). Put premiums collapsing. Bearish pressure easing. Favorable for buying CE or closing put hedges.`;
+        } else if (z < -0.8) {
+          sig = 'bullish'; title = '▲ BUY ZONE';
+          text = `PE ORS below mean (Z=${z.toFixed(2)}). Put spreads cheapening. Bullish bias possible. Watch for continued decline to confirm.`;
+        } else {
+          sig = 'neutral'; title = '— NEUTRAL';
+          text = `PE ORS in normal range (Z=${z.toFixed(2)}). Balanced put positioning. No strong directional signal.`;
+        }
+      }
+
+      // Override with trend context
+      const trendNote = change > 0
+        ? ` | Day trend: ▲ Rising (+${change.toFixed(2)})`
+        : ` | Day trend: ▼ Falling (${change.toFixed(2)})`;
+      text += trendNote;
+
+      return { sig, title, text, z };
+    }
+
+    function getTradeZones(mean, std, sheetLabel) {
+      const isCE = sheetLabel.includes('CE');
+      const buyZone = isCE ? `ORS < ${(mean - std).toFixed(2)} (Z < -1)\nLower CE premium collapsing → spot moving UP\nAction: Buy CE (upper strike) / Sell PE`
+        : `ORS < ${(mean - std).toFixed(2)} (Z < -1)\nPut spreads cheapening → bullish shift\nAction: Buy CE / Square off PE positions`;
+      const sellZone = isCE ? `ORS > ${(mean + std).toFixed(2)} (Z > +1)\nLower CE premium dominating → spot moving DOWN\nAction: Sell CE / Buy PE (lower strike)`
+        : `ORS > ${(mean + std).toFixed(2)} (Z > +1)\nHeavy put buying → bearish momentum\nAction: Buy PE / Sell CE`;
+      const waitZone = `${(mean - std).toFixed(2)} ≤ ORS ≤ ${(mean + std).toFixed(2)}\nRatio within 1σ of mean\nAvoid initiating directional trades`;
+      return { buyZone, sellZone, waitZone };
+    }
+
+    function rowSignal(val, mean, std) {
+      const z = std > 0 ? (val - mean) / std : 0;
+      if (z > 1.5) return { label: 'SELL', cls: 'sb-sell', note: 'Extreme High' };
+      if (z > 0.8) return { label: 'SELL', cls: 'sb-sell', note: 'Above High' };
+      if (z < -1.5) return { label: 'BUY', cls: 'sb-buy', note: 'Extreme Low' };
+      if (z < -0.8) return { label: 'BUY', cls: 'sb-buy', note: 'Below Low' };
+      if (Math.abs(z) < 0.3) return { label: 'WAIT', cls: 'sb-wait', note: 'Near Mean' };
+      return { label: 'HOLD', cls: 'sb-neutral', note: '—' };
+    }
+
+    function renderAll(ratio, pairs, sheetLabel, dateKey) {
+      const times = pairs.map(p => p.time.slice(0, 5));
+      const vals = pairs.map(p => p.value);
+      const s = computeStats(vals);
+      const isCE = sheetLabel.includes('CE');
+      const sheet = state.files[state.activeDate]
+        .sheets[state.activeSheet];
+
+      const spotVals = (sheet.spotData || []).map(x => x.value);
+      // Header
+      document.getElementById('chartTitle').textContent = ratio;
+      document.getElementById('chartSub').textContent = `${sheetLabel}  ·  ${dateKey}  ·  ${s.n} data points`;
+
+      // Top stats
+      const last = s.close;
+      document.getElementById('tsLast').textContent = last.toFixed(2);
+      document.getElementById('tsLast').style.color = last > s.mean ? 'var(--red)' : 'var(--green)';
+      const chgTxt = (s.change >= 0 ? '+' : '') + s.change.toFixed(2) + ' (' + (s.changePct >= 0 ? '+' : '') + s.changePct.toFixed(1) + '%)';
+      document.getElementById('tsChg').textContent = chgTxt;
+      document.getElementById('tsChg').style.color = s.change >= 0 ? 'var(--green)' : 'var(--red)';
+      const trendDir = s.change >= 0 ? '▲ UP' : '▼ DOWN';
+      document.getElementById('tsTrend').textContent = trendDir;
+      document.getElementById('tsTrend').style.color = s.change >= 0 ? 'var(--green)' : 'var(--red)';
+
+      // Sidebar stats
+      document.getElementById('sO').textContent = s.open.toFixed(2);
+      document.getElementById('sC').textContent = s.close.toFixed(2);
+      document.getElementById('sH').textContent = s.high.toFixed(2);
+      document.getElementById('sL').textContent = s.low.toFixed(2);
+      document.getElementById('sMn').textContent = s.mean.toFixed(2);
+      document.getElementById('sStd').textContent = s.std.toFixed(2);
+      document.getElementById('sChg').textContent = chgTxt;
+      document.getElementById('sChg').style.color = s.change >= 0 ? 'var(--green)' : 'var(--red)';
+      document.getElementById('sPts').textContent = s.n;
+
+      // Signal
+      const sig = getSignal(last, s.mean, s.std, s.change, sheetLabel);
+      const sb = document.getElementById('signalBox');
+      sb.className = 'signal-box ' + sig.sig;
+      document.getElementById('signalTitle').textContent = sig.title;
+      document.getElementById('signalText').textContent = sig.text;
+
+      // Levels
+      document.getElementById('lEH').textContent = s.extHigh.toFixed(2);
+      document.getElementById('lH').textContent = s.high1.toFixed(2);
+      document.getElementById('lM').textContent = s.mean.toFixed(2);
+      document.getElementById('lLv').textContent = s.low1.toFixed(2);
+      document.getElementById('lEL').textContent = s.extLow.toFixed(2);
+
+      // Trade zones
+      const tz = getTradeZones(s.mean, s.std, sheetLabel);
+      document.getElementById('tzBuy').textContent = tz.buyZone;
+      document.getElementById('tzSell').textContent = tz.sellZone;
+      document.getElementById('tzWait').textContent = tz.waitZone;
+
+      // Distribution
+      const pctH = (s.aboveHigh / s.n * 100).toFixed(0);
+      const pctM = (s.inMid / s.n * 100).toFixed(0);
+      const pctL = (s.belowLow / s.n * 100).toFixed(0);
+      document.getElementById('dH').textContent = `${s.aboveHigh} pts (${pctH}%)`;
+      document.getElementById('dM').textContent = `${s.inMid} pts (${pctM}%)`;
+      document.getElementById('dL').textContent = `${s.belowLow} pts (${pctL}%)`;
+
+      // ── MAIN CHART ──
+      const lineColor = s.change >= 0 ? '#3fb950' : '#f85149';
+      const fillColor = s.change >= 0 ? 'rgba(63,185,80,0.06)' : 'rgba(248,81,73,0.06)';
+
+      const meanData = Array(vals.length).fill(s.mean);
+      const h1Data = Array(vals.length).fill(s.high1);
+      const l1Data = Array(vals.length).fill(s.low1);
+      const h2Data = Array(vals.length).fill(s.extHigh);
+      const l2Data = Array(vals.length).fill(s.extLow);
+
+      if (mainChart) mainChart.destroy();
+      mainChart = new Chart(document.getElementById('mainChart'), {
+        type: 'line',
+        data: {
+          labels: times,
+          datasets: [
+            {
+              label: 'Spot',
+              data: spotVals,
+              borderColor: '#00BFFF',
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0,
+              fill: false,
+              yAxisID: 'y1',
+              order: 0
+            },
+
+            {
+              label: 'ORS', data: vals, borderColor: lineColor, backgroundColor: fillColor,
+              borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.15, fill: true, order: 1
+            },
+
+
+            {
+              label: 'Mean', data: meanData, borderColor: '#e3b341', borderWidth: 1,
+              borderDash: [4, 4], pointRadius: 0, tension: 0, fill: false, order: 2
+            },
+            {
+              label: '+1σ', data: h1Data, borderColor: 'rgba(248,81,73,.5)', borderWidth: 1,
+              borderDash: [2, 3], pointRadius: 0, tension: 0, fill: false, order: 3
+            },
+            {
+              label: '-1σ', data: l1Data, borderColor: 'rgba(63,185,80,.5)', borderWidth: 1,
+              borderDash: [2, 3], pointRadius: 0, tension: 0, fill: false, order: 4
+            },
+            {
+              label: '+2σ', data: h2Data, borderColor: 'rgba(248,81,73,.25)', borderWidth: 1,
+              borderDash: [1, 4], pointRadius: 0, tension: 0, fill: false, order: 5
+            },
+            {
+              label: '-2σ', data: l2Data, borderColor: 'rgba(63,185,80,.25)', borderWidth: 1,
+              borderDash: [1, 4], pointRadius: 0, tension: 0, fill: false, order: 6
+            },
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: true,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: true, labels: { color: '#636e7b', font: { size: 10, family: 'Courier New' }, boxWidth: 20 } },
+            tooltip: {
+              backgroundColor: '#0e1318', borderColor: '#1e2730', borderWidth: 1,
+              titleColor: '#636e7b', bodyColor: '#cdd9e5', padding: 10,
+              callbacks: {
+                label: i => ` ${i.dataset.label}: ${i.raw !== null ? Number(i.raw).toFixed(2) : 'N/A'}`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#636e7b', font: { size: 10, family: 'Courier New' }, maxTicksLimit: 13, maxRotation: 0 }, grid: { color: '#1e2730' } },
+            y: { ticks: { color: '#636e7b', font: { size: 11, family: 'Courier New' } }, grid: { color: '#1e2730' }, grace: '5%' },
+            y1: {
+              position: 'right',
+              grid: {
+                drawOnChartArea: false
+              },
+              ticks: {
+                color: '#00BFFF'
+              }
+            }
+          }
+        }
+      });
+
+      // ── Z-SCORE CHART ──
+      const zScores = vals.map(v => s.std > 0 ? (v - s.mean) / s.std : 0);
+      const zColors = zScores.map(z => {
+        if (z > 1.5) return 'rgba(248,81,73,.8)';
+        if (z > 0.8) return 'rgba(248,81,73,.4)';
+        if (z < -1.5) return 'rgba(63,185,80,.8)';
+        if (z < -0.8) return 'rgba(63,185,80,.4)';
+        return 'rgba(210,153,34,.5)';
+      });
+
+      if (zsChart) zsChart.destroy();
+      zsChart = new Chart(document.getElementById('zsChart'), {
+        type: 'bar',
+        data: {
+          labels: times,
+          datasets: [
+            { label: 'Z-Score', data: zScores, backgroundColor: zColors, borderWidth: 0, barPercentage: 1.0, categoryPercentage: 1.0 },
+            { type: 'line', label: '+1σ boundary', data: Array(zScores.length).fill(1), borderColor: 'rgba(248,81,73,.6)', borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false },
+            { type: 'line', label: '-1σ boundary', data: Array(zScores.length).fill(-1), borderColor: 'rgba(63,185,80,.6)', borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false },
+            { type: 'line', label: '+2σ boundary', data: Array(zScores.length).fill(2), borderColor: 'rgba(248,81,73,.3)', borderWidth: 1, borderDash: [2, 4], pointRadius: 0, fill: false },
+            { type: 'line', label: '-2σ boundary', data: Array(zScores.length).fill(-2), borderColor: 'rgba(63,185,80,.3)', borderWidth: 1, borderDash: [2, 4], pointRadius: 0, fill: false },
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: true,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0e1318', borderColor: '#1e2730', borderWidth: 1,
+              titleColor: '#636e7b', bodyColor: '#cdd9e5', padding: 8,
+              callbacks: {
+                label: i => i.datasetIndex === 0 ? ` Z: ${Number(i.raw).toFixed(2)}` : null,
+                afterLabel: i => {
+                  if (i.datasetIndex !== 0) return null;
+                  const z = Number(i.raw);
+                  if (z > 1.5) return ' → STRONG SELL';
+                  if (z > 0.8) return ' → SELL';
+                  if (z < -1.5) return ' → STRONG BUY';
+                  if (z < -0.8) return ' → BUY';
+                  return ' → WAIT / HOLD';
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#636e7b', font: { size: 10, family: 'Courier New' }, maxTicksLimit: 13, maxRotation: 0 }, grid: { color: '#1e2730' } },
+            y: { ticks: { color: '#636e7b', font: { size: 11, family: 'Courier New' } }, grid: { color: '#1e2730' } }
+          }
+        }
+      });
+
+      // ── DATA TABLE ──
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      for (let i = 0; i < pairs.length; i++) {
+        const { time, value } = pairs[i];
+        const z = zScores[i];
+        const vs = value - s.mean;
+        const rowSig = rowSignal(value, s.mean, s.std);
+        const tr = document.createElement('tr');
+        const zCls = z > 0.8 ? 'td-red' : z < -0.8 ? 'td-green' : Math.abs(z) < 0.3 ? 'td-orange' : '';
+        const vsCls = vs > 0 ? 'td-red' : 'td-green';
+        tr.innerHTML = `
+      <td class="td-muted">${time.slice(0, 5)}</td>
+      <td style="font-weight:bold">${value.toFixed(2)}</td>
+      <td class="${zCls}">${z.toFixed(2)}</td>
+      <td class="${vsCls}">${vs >= 0 ? '+' : ''}${vs.toFixed(2)}</td>
+      <td><span class="signal-badge ${rowSig.cls}">${rowSig.label}</span></td>
+      <td class="td-muted">${rowSig.note}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ─────────────────────────────────────────
+    // EVENT LISTENERS
+    // ─────────────────────────────────────────
+    document.getElementById('dateSel').addEventListener('change', function () {
+      activateDate(this.value);
+    });
+    document.getElementById('sheetSel').addEventListener('change', function () {
+      activateSheet(this.value);
+    });
+    document.getElementById('ratioSel').addEventListener('change', function () {
+      activateRatio(this.value);
+    });
+
+    // ==========================================
+    // AUTO LOAD FILES FROM V DRIVE
+    // ==========================================
+
+    async function loadFilesByDate() {
+
+      const selectedDate = document.getElementById('autoDate').value;
+
+      if (!selectedDate) {
+        alert("Please select date");
+        return;
+      }
+
+      try {
+
+        // Call backend API
+        const response = await fetch(`http://localhost:5000/get-files?date=${selectedDate}`);
+
+        const files = await response.json();
+
+        if (!files.length) {
+          alert("No files found");
+          return;
+        }
+
+        document.getElementById('uploadZone').style.display = 'none';
+
+        for (const fileData of files) {
+
+          // Convert base64 back to binary
+          const binaryString = atob(fileData.content);
+          const bytes = new Uint8Array(binaryString.length);
+
+          for (let i = 0; i < binaryString.length; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+          }
+
+          const blob = new Blob([bytes]);
+
+          const file = new File([blob], fileData.name);
+
+          const dk = await loadFile(file);
+
+          console.log("Loaded:", dk);
+        }
+
+        renderFilesBar();
+
+        if (!state.activeDate) {
+          const firstDate = Object.keys(state.files)[0];
+          activateDate(firstDate);
+        }
+
+      } catch (err) {
+        console.error(err);
+        alert("Failed to load files");
+      }
+    }
+
+
+  </script>
+</body>
+
+</html>

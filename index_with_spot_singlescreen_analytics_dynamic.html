@@ -1,0 +1,2764 @@
+<!--Command to Run: python3 -m http.server 5757 --bind 0.0.0.0 -->
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NIFTY ORS Analyzer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #080c10;
+      --panel: #0e1318;
+      --border: #1e2730;
+      --border2: #2a3540;
+      --text: #cdd9e5;
+      --muted: #636e7b;
+      --accent: #388bfd;
+      --green: #3fb950;
+      --red: #f85149;
+      --orange: #d29922;
+      --yellow: #e3b341;
+      --purple: #bc8cff;
+      --cyan: #39d353;
+      --font: 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* ── SINGLE SCREEN FIT ── */
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── TOP NAV ── */
+    .nav {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      height: 38px;
+      /* ← was 48px */
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+
+    .nav-logo {
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      white-space: nowrap;
+    }
+
+    .nav-sep {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+    }
+
+    .nav-tag {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--border);
+      border-radius: 3px;
+      padding: 2px 6px;
+      letter-spacing: 1px;
+    }
+
+    .nav-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    /* ── UPLOAD ZONE ── */
+    #uploadZone {
+      margin: 24px 20px;
+      border: 2px dashed var(--border2);
+      border-radius: 10px;
+      padding: 48px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+
+    #uploadZone:hover,
+    #uploadZone.drag {
+      border-color: var(--accent);
+      background: rgba(56, 139, 253, .05);
+    }
+
+    .upload-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    .upload-title {
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .upload-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-family: var(--font);
+      font-size: 12px;
+      cursor: pointer;
+      margin-top: 14px;
+      transition: opacity .2s;
+    }
+
+    .btn:hover {
+      opacity: .85;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border2);
+      color: var(--muted);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    /* ── LOADED FILES BAR ── */
+    #filesBar {
+      display: none;
+      padding: 6px 20px;
+      /* ← was 10px */
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .file-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--border);
+      border-radius: 4px;
+      padding: 3px 10px;
+      /* ← was 4px */
+      font-size: 11px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: border-color .15s;
+    }
+
+    .file-chip:hover {
+      border-color: var(--accent);
+    }
+
+    .file-chip.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .file-chip .del {
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .file-chip .del:hover {
+      color: var(--red);
+    }
+
+    #addMoreBtn {
+      font-size: 11px;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    #mainApp {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      /* ← was 260px */
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 10px 10px;
+      /* ← was 14px 12px */
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      /* ← was 14px */
+    }
+
+    .sidebar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      /* ← was 6px */
+    }
+
+    .sidebar-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 0 2px;
+    }
+
+    select,
+    .select-styled {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border2);
+      border-radius: 5px;
+      padding: 5px 10px;
+      /* ← was 7px */
+      font-family: var(--font);
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23636e7b'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+    }
+
+    select:hover,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      /* ← was 10px 12px */
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      /* ← was 8px */
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    /* ← was 2px */
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    /* ← was 13px */
+    .stat-val.green {
+      color: var(--green);
+    }
+
+    .stat-val.red {
+      color: var(--red);
+    }
+
+    .stat-val.orange {
+      color: var(--orange);
+    }
+
+    .signal-box {
+      border-radius: 6px;
+      padding: 8px 10px;
+      /* ← was 10px 12px */
+      border: 1px solid;
+      font-size: 11px;
+      line-height: 1.4;
+      /* ← was 1.5 */
+    }
+
+    .signal-box.bullish {
+      background: rgba(63, 185, 80, .08);
+      border-color: rgba(63, 185, 80, .3);
+      color: var(--green);
+    }
+
+    .signal-box.bearish {
+      background: rgba(248, 81, 73, .08);
+      border-color: rgba(248, 81, 73, .3);
+      color: var(--red);
+    }
+
+    .signal-box.neutral {
+      background: rgba(99, 110, 123, .08);
+      border-color: rgba(99, 110, 123, .3);
+      color: var(--muted);
+    }
+
+    .signal-box.caution {
+      background: rgba(210, 153, 34, .08);
+      border-color: rgba(210, 153, 34, .3);
+      color: var(--orange);
+    }
+
+    .signal-title {
+      font-size: 10px;
+      /* ← was 11px */
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 3px;
+    }
+
+    /* levels */
+    .level-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+      /* ← was 5px */
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+    }
+
+    .level-row:last-child {
+      border-bottom: none;
+    }
+
+    .level-label {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .level-val {
+      font-weight: bold;
+      font-size: 11px;
+    }
+
+    .level-val.green {
+      color: var(--green);
+    }
+
+    .level-val.red {
+      color: var(--red);
+    }
+
+    .level-val.orange {
+      color: var(--orange);
+    }
+
+    .level-val.yellow {
+      color: var(--yellow);
+    }
+
+    /* trade zones */
+    .trade-zone {
+      padding: 6px 10px;
+      /* ← was 8px 12px */
+      border-radius: 5px;
+      font-size: 10px;
+      /* ← was 11px */
+      line-height: 1.5;
+      border-left: 3px solid;
+    }
+
+    .trade-zone.buy {
+      border-color: var(--green);
+      background: rgba(63, 185, 80, .06);
+    }
+
+    .trade-zone.sell {
+      border-color: var(--red);
+      background: rgba(248, 81, 73, .06);
+    }
+
+    .trade-zone.wait {
+      border-color: var(--orange);
+      background: rgba(210, 153, 34, .06);
+    }
+
+    .tz-head {
+      font-size: 9px;
+      /* ← was 10px */
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 2px;
+    }
+
+    .tz-head.green {
+      color: var(--green);
+    }
+
+    .tz-head.red {
+      color: var(--red);
+    }
+
+    .tz-head.orange {
+      color: var(--orange);
+    }
+
+    /* ── CHART AREA ── */
+    .chart-area {
+      overflow: hidden;
+      /* ← was overflow-y: auto */
+      padding: 10px 12px;
+      /* ← was 16px */
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      /* ← was 14px */
+      min-height: 0;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ratio-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--text);
+    }
+
+    /* ← was 16px */
+    .ratio-sub {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    /* ← was 11px */
+
+    .top-stats {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .ts-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      align-items: flex-end;
+    }
+
+    .ts-label {
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    /* ← was 10px */
+    .ts-val {
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    /* ← was 13px */
+
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      /* ← was 14px */
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .chart-card-title {
+      font-size: 10px;
+      /* ← was 11px */
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      /* ← was 10px */
+      flex-shrink: 0;
+    }
+
+    .chart-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Chart flex proportions */
+    .chart-main {
+      flex: 2.2;
+    }
+
+    .chart-zs {
+      flex: 1;
+    }
+
+    .chart-table {
+      flex: 1.1;
+    }
+
+    /* Raw data table */
+    .table-wrap {
+      overflow-x: auto;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+      color: var(--muted);
+      text-align: left;
+      padding: 4px 8px;
+      /* ← was 6px 10px */
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      font-size: 10px;
+      /* ← was default */
+    }
+
+    td {
+      padding: 3px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ← was 5px 10px */
+    tr:hover td {
+      background: var(--border);
+    }
+
+    .td-green {
+      color: var(--green);
+    }
+
+    .td-red {
+      color: var(--red);
+    }
+
+    .td-orange {
+      color: var(--orange);
+    }
+
+    .td-muted {
+      color: var(--muted);
+    }
+
+    .signal-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: bold;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 3px;
+      letter-spacing: .5px;
+    }
+
+    .sb-buy {
+      background: rgba(63, 185, 80, .15);
+      color: var(--green);
+    }
+
+    .sb-sell {
+      background: rgba(248, 81, 73, .15);
+      color: var(--red);
+    }
+
+    .sb-wait {
+      background: rgba(210, 153, 34, .15);
+      color: var(--orange);
+    }
+
+    .sb-neutral {
+      background: rgba(99, 110, 123, .15);
+      color: var(--muted);
+    }
+
+    /* Distribution bar */
+    .dist-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .dist-fill {
+      height: 100%;
+      border-radius: 3px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 3px;
+    }
+
+    /* ── TAB SYSTEM ── */
+    .tab-bar {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      background: var(--panel);
+      padding: 0 12px;
+    }
+
+    .tab-btn {
+      padding: 6px 16px;
+      font-family: var(--font);
+      font-size: 11px;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: color .15s, border-color .15s;
+      margin-bottom: -1px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* ── INSIGHTS GRID ── */
+    .insights-area {
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto auto;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .insight-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .insight-card.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .insight-title {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .insight-title .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .insight-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 120px;
+    }
+
+    /* RSI gauge */
+    .rsi-gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rsi-value-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .rsi-big {
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .rsi-bar-track {
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      position: relative;
+      overflow: visible;
+    }
+
+    .rsi-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .4s;
+    }
+
+    .rsi-zones {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .rsi-label {
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    /* EMA crossover */
+    .ema-status {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ema-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .ema-badge {
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .ema-bull {
+      background: rgba(63, 185, 80, .15);
+      color: var(--green);
+    }
+
+    .ema-bear {
+      background: rgba(248, 81, 73, .15);
+      color: var(--red);
+    }
+
+    .ema-neut {
+      background: rgba(99, 110, 123, .15);
+      color: var(--muted);
+    }
+
+    .cross-event {
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border-left: 3px solid;
+      margin-top: 4px;
+    }
+
+    .cross-bull {
+      border-color: var(--green);
+      background: rgba(63, 185, 80, .06);
+      color: var(--green);
+    }
+
+    .cross-bear {
+      border-color: var(--red);
+      background: rgba(248, 81, 73, .06);
+      color: var(--red);
+    }
+
+    /* Bollinger squeeze */
+    .bb-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .bb-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .bb-label {
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .bb-val {
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .squeeze-meter {
+      margin-top: 6px;
+    }
+
+    .squeeze-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .squeeze-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width .4s;
+    }
+
+    .squeeze-label {
+      font-size: 10px;
+      margin-top: 3px;
+      font-weight: bold;
+    }
+
+    /* Divergence alert */
+    .div-alert {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid;
+      font-size: 11px;
+      line-height: 1.5;
+      margin-bottom: 6px;
+    }
+
+    .div-alert.diverge {
+      border-color: var(--purple);
+      background: rgba(188, 140, 255, .08);
+      color: var(--purple);
+    }
+
+    .div-alert.converge {
+      border-color: var(--green);
+      background: rgba(63, 185, 80, .06);
+      color: var(--green);
+    }
+
+    .div-alert.neutral {
+      border-color: var(--border2);
+      color: var(--muted);
+    }
+
+    .div-pairs {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .div-pair {
+      flex: 1;
+      background: var(--bg);
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 10px;
+    }
+
+    .div-pair-label {
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    /* Trend strength (ADX-style) */
+    .adx-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .adx-arc-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 4px 0;
+    }
+
+    .adx-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .adx-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+    }
+
+    .adx-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 2px;
+      overflow: hidden;
+    }
+
+    .adx-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    /* Session heatmap */
+    .heatmap-grid {
+      display: grid;
+      gap: 2px;
+    }
+
+    .hm-cell {
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: bold;
+      cursor: default;
+      transition: opacity .15s;
+    }
+
+    .hm-cell:hover {
+      opacity: .8;
+    }
+
+    .hm-header {
+      font-size: 9px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Multi-ratio Z table */
+    .zrank-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .zrank-table th {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      padding: 3px 6px;
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+      text-align: left;
+    }
+
+    .zrank-table td {
+      padding: 3px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .zrank-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .zr-bar {
+      height: 4px;
+      border-radius: 2px;
+      min-width: 2px;
+    }
+
+    /* VWAP badge */
+    .vwap-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+    }
+
+    .vwap-row:last-child {
+      border-bottom: none;
+    }
+
+    .vwap-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+
+    .vwap-above {
+      background: rgba(248, 81, 73, .15);
+      color: var(--red);
+    }
+
+    .vwap-below {
+      background: rgba(63, 185, 80, .15);
+      color: var(--green);
+    }
+
+    .vwap-at {
+      background: rgba(210, 153, 34, .15);
+      color: var(--orange);
+    }
+
+    /* empty state */
+    .empty {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+
+      .sidebar {
+        height: auto;
+        max-height: 50vh;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- NAV -->
+  <div class="nav">
+    <div class="nav-logo">⬡ ORS ANALYZER</div>
+    <div class="nav-sep"></div>
+    <div class="nav-tag">OPTIONS</div>
+    <div class="nav-right">
+      <div class="status-dot"></div>
+      <span style="font-size:11px;color:var(--muted)" id="navInfo">No data loaded</span>
+    </div>
+  </div>
+
+  <!-- FILES BAR -->
+  <div id="filesBar">
+    <span
+      style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;white-space:nowrap">Loaded
+      Files:</span>
+    <div id="fileChips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1"></div>
+    <button class="btn btn-sm btn-ghost" id="addMoreBtn" onclick="document.getElementById('fileInput').click()">+ Add
+      File</button>
+  </div>
+
+  <!-- AUTOMATIC SESSION LIBRARY -->
+  <div id="sessionLibrary"
+    style="margin: 14px 20px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <span
+        style="font-size: 10px; color: var(--accent); font-weight: bold; letter-spacing: 1px; text-transform: uppercase;">Available
+        Sessions on Server</span>
+      <span id="serverStatus" style="font-size: 9px; color: var(--green);">● Connected</span>
+    </div>
+    <div id="libraryChips" style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <span style="color: var(--muted); font-size: 11px;">Scanning server for files...</span>
+    </div>
+  </div>
+
+  <!-- SERVER SYNC CONTROLS -->
+  <!-- <div id="serverSyncBar"
+    style="margin: 14px 20px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <span style="font-size: 9px; color: var(--accent); font-weight: bold; letter-spacing: 1px;">DATABASE ACCESS</span>
+      <span style="font-size: 11px; color: var(--text);">Fetch Historical Data</span>
+    </div>
+
+    <div style="height: 24px; width: 1px; background: var(--border2);"></div>
+
+    <input type="date" id="autoDate"
+      style="background: var(--bg); color: var(--text); border: 1px solid var(--border2); padding: 5px 10px; border-radius: 5px; font-family: var(--font); font-size: 12px; outline: none;">
+
+    <button class="btn" id="fetchBtn" style="margin-top:0; height: 32px;" onclick="loadFilesByDate()">
+      <span>⚡</span> Sync Data
+    </button>
+  </div> -->
+
+  <!-- UPLOAD ZONE -->
+  <div id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon">📊</div>
+    <div class="upload-title">Drop your ORS Excel files here</div>
+    <div class="upload-sub">Supports <strong>Ratios_NIFTY_CE_PE_YYYY-MM-DD.xlsx</strong> format · Multiple dates
+      supported</div>
+    <button class="btn" onclick="event.stopPropagation();document.getElementById('fileInput').click()">📂 Browse
+      Files</button>
+    <div style="margin-top:12px;font-size:11px;color:var(--muted)">You can load multiple files for different dates and
+      switch between them</div>
+  </div>
+  <input type="file" id="fileInput" accept=".xlsx,.xls" multiple>
+
+  <!-- MAIN APP -->
+  <div id="mainApp">
+    <div class="layout">
+
+      <!-- SIDEBAR -->
+      <div class="sidebar">
+
+        <div class="sidebar-section">
+          <div class="sidebar-label">Date</div>
+          <select id="dateSel"></select>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-label">Width / Type</div>
+          <select id="sheetSel"></select>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-label">ORS Ratio</div>
+          <select id="ratioSel"></select>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="stat-card">
+          <div class="stat-grid">
+            <div class="stat-item">
+              <div class="stat-label">Open</div>
+              <div class="stat-val" id="sO">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Close</div>
+              <div class="stat-val" id="sC">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">High</div>
+              <div class="stat-val green" id="sH">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Low</div>
+              <div class="stat-val red" id="sL">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Mean</div>
+              <div class="stat-val orange" id="sMn">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Std Dev</div>
+              <div class="stat-val" id="sStd">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Change</div>
+              <div class="stat-val" id="sChg">—</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">Data Pts</div>
+              <div class="stat-val" id="sPts">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signal Box -->
+        <div id="signalBox" class="signal-box neutral">
+          <div class="signal-title" id="signalTitle">⚡ SIGNAL</div>
+          <div id="signalText">Select a ratio to see signal</div>
+        </div>
+
+        <!-- Key Levels -->
+        <div class="stat-card">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">
+            Key Levels</div>
+          <div class="level-row"><span class="level-label">Extreme High</span><span class="level-val red"
+              id="lEH">—</span></div>
+          <div class="level-row"><span class="level-label">High (mean+σ)</span><span class="level-val orange"
+              id="lH">—</span></div>
+          <div class="level-row"><span class="level-label">Mean</span><span class="level-val yellow" id="lM">—</span>
+          </div>
+          <div class="level-row"><span class="level-label">Low (mean−σ)</span><span class="level-val orange"
+              id="lLv">—</span></div>
+          <div class="level-row"><span class="level-label">Extreme Low</span><span class="level-val green"
+              id="lEL">—</span></div>
+        </div>
+
+        <!-- Trade Zones -->
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Trade Zones</div>
+        <div class="trade-zone buy">
+          <div class="tz-head green">▲ BUY ZONE</div>
+          <div id="tzBuy">—</div>
+        </div>
+        <div class="trade-zone sell">
+          <div class="tz-head red">▼ SELL ZONE</div>
+          <div id="tzSell">—</div>
+        </div>
+        <div class="trade-zone wait">
+          <div class="tz-head orange">◈ WAIT ZONE</div>
+          <div id="tzWait">—</div>
+        </div>
+
+        <!-- Distribution -->
+        <div class="stat-card">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">
+            Value Distribution</div>
+          <div class="level-row"><span class="level-label">Above High</span><span class="level-val red" id="dH">—</span>
+          </div>
+          <div class="level-row"><span class="level-label">In Mid Range</span><span class="level-val yellow"
+              id="dM">—</span></div>
+          <div class="level-row"><span class="level-label">Below Low</span><span class="level-val green"
+              id="dL">—</span></div>
+        </div>
+
+      </div><!-- /sidebar -->
+
+      <!-- CHART AREA WRAPPER -->
+      <div style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;">
+
+        <!-- TAB BAR -->
+        <div class="tab-bar">
+          <button class="tab-btn active" id="tabBtnMain" onclick="switchTab('main')">📈 Charts &amp; Signals</button>
+          <button class="tab-btn" id="tabBtnInsights" onclick="switchTab('insights')">🔬 Advanced Insights</button>
+        </div>
+
+        <!-- TAB: MAIN (original chart area) -->
+        <div class="tab-panel active" id="tabMain">
+          <div class="chart-area">
+
+            <div class="chart-header">
+              <div>
+                <div class="ratio-title" id="chartTitle">Select a date and ratio</div>
+                <div class="ratio-sub" id="chartSub">Load an Excel file to begin</div>
+              </div>
+              <div class="top-stats">
+                <div class="ts-item">
+                  <div class="ts-label">Last Value</div>
+                  <div class="ts-val" id="tsLast">—</div>
+                </div>
+                <div class="ts-item">
+                  <div class="ts-label">Day Change</div>
+                  <div class="ts-val" id="tsChg">—</div>
+                </div>
+                <div class="ts-item">
+                  <div class="ts-label">Trend</div>
+                  <div class="ts-val" id="tsTrend">—</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Main chart -->
+            <div class="chart-card chart-main">
+              <div class="chart-card-title">ORS Ratio — Intraday Price Chart</div>
+              <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+            </div>
+
+            <!-- Z-Score chart -->
+            <div class="chart-card chart-zs">
+              <div class="chart-card-title">Z-Score (Deviation from Mean) — Trade Signal Overlay</div>
+              <div class="chart-wrap"><canvas id="zsChart"></canvas></div>
+            </div>
+
+            <!-- Data table -->
+            <div class="chart-card chart-table">
+              <div class="chart-card-title">Raw Data with Trade Signals</div>
+              <div class="table-wrap">
+                <table id="dataTable">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Value</th>
+                      <th>Z-Score</th>
+                      <th>vs Mean</th>
+                      <th>Signal</th>
+                      <th>Note</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableBody">
+                    <tr>
+                      <td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">No data loaded</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div><!-- /chart-area -->
+        </div><!-- /tabMain -->
+
+        <!-- TAB: ADVANCED INSIGHTS -->
+        <div class="tab-panel" id="tabInsights">
+          <div class="insights-area" id="insightsArea">
+
+            <!-- RSI Panel -->
+            <div class="insight-card" id="rsiCard">
+              <div class="insight-title"><span class="dot" style="background:var(--purple)"></span>RSI (14) — Momentum /
+                Overbought-Oversold</div>
+              <div class="rsi-gauge-wrap">
+                <div class="rsi-value-row">
+                  <div>
+                    <span class="rsi-big" id="rsiValue">—</span>
+                    <span style="font-size:11px;color:var(--muted);margin-left:6px" id="rsiZone">—</span>
+                  </div>
+                  <span class="rsi-label" id="rsiSignal" style="color:var(--muted)">—</span>
+                </div>
+                <div class="rsi-bar-track">
+                  <div class="rsi-bar-fill" id="rsiFill" style="width:50%;background:var(--orange)"></div>
+                </div>
+                <div class="rsi-zones"><span>0</span><span>30</span><span
+                    style="margin-left:20%">50</span><span>70</span><span>100</span></div>
+                <div style="height:80px;position:relative;margin-top:4px;"><canvas id="rsiChart"></canvas></div>
+              </div>
+            </div>
+
+            <!-- VWAP Panel -->
+            <div class="insight-card" id="vwapCard">
+              <div class="insight-title"><span class="dot" style="background:var(--cyan)"></span>VWAP of ORS Ratio</div>
+              <div id="vwapContent">
+                <div class="vwap-row">
+                  <span style="color:var(--muted);font-size:10px">VWAP Value</span>
+                  <span style="font-size:16px;font-weight:bold;color:var(--cyan)" id="vwapVal">—</span>
+                </div>
+                <div class="vwap-row">
+                  <span style="color:var(--muted);font-size:10px">Current vs VWAP</span>
+                  <span id="vwapRelBadge" class="vwap-badge">—</span>
+                </div>
+                <div class="vwap-row">
+                  <span style="color:var(--muted);font-size:10px">Deviation</span>
+                  <span id="vwapDev" style="font-size:11px;font-weight:bold">—</span>
+                </div>
+                <div class="vwap-row">
+                  <span style="color:var(--muted);font-size:10px">% Above VWAP</span>
+                  <span id="vwapPctAbove" style="font-size:11px">—</span>
+                </div>
+                <div style="height:60px;position:relative;margin-top:6px;"><canvas id="vwapChart"></canvas></div>
+              </div>
+            </div>
+
+            <!-- EMA Crossover Panel -->
+            <div class="insight-card" id="emaCard">
+              <div class="insight-title"><span class="dot" style="background:var(--yellow)"></span>EMA Crossover — Fast
+                (9) vs Slow (21)</div>
+              <div class="ema-status" id="emaContent">
+                <div class="ema-row">
+                  <span style="color:var(--muted)">EMA-9 (Fast)</span>
+                  <span style="font-weight:bold" id="emaFastVal">—</span>
+                </div>
+                <div class="ema-row">
+                  <span style="color:var(--muted)">EMA-21 (Slow)</span>
+                  <span style="font-weight:bold" id="emaSlowVal">—</span>
+                </div>
+                <div class="ema-row">
+                  <span style="color:var(--muted)">Spread</span>
+                  <span style="font-weight:bold" id="emaSpread">—</span>
+                </div>
+                <div class="ema-row">
+                  <span style="color:var(--muted)">Cross Status</span>
+                  <span id="emaCrossBadge" class="ema-badge ema-neut">—</span>
+                </div>
+                <div id="emaCrossEvent" class="cross-event cross-bull" style="display:none"></div>
+                <div style="height:60px;position:relative;margin-top:6px;"><canvas id="emaChart"></canvas></div>
+              </div>
+            </div>
+
+            <!-- Bollinger Band Squeeze Panel -->
+            <div class="insight-card" id="bbCard">
+              <div class="insight-title"><span class="dot" style="background:var(--orange)"></span>Bollinger Band
+                Squeeze Detector</div>
+              <div class="bb-grid">
+                <div class="bb-item">
+                  <div class="bb-label">Upper Band</div>
+                  <div class="bb-val red" id="bbUpper">—</div>
+                </div>
+                <div class="bb-item">
+                  <div class="bb-label">Lower Band</div>
+                  <div class="bb-val green" id="bbLower">—</div>
+                </div>
+                <div class="bb-item">
+                  <div class="bb-label">Band Width</div>
+                  <div class="bb-val" id="bbWidth">—</div>
+                </div>
+                <div class="bb-item">
+                  <div class="bb-label">%B (Position)</div>
+                  <div class="bb-val" id="bbPctB">—</div>
+                </div>
+              </div>
+              <div class="squeeze-meter">
+                <div
+                  style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-bottom:2px">
+                  <span>SQUEEZE</span><span>EXPANSION</span>
+                </div>
+                <div class="squeeze-bar">
+                  <div class="squeeze-fill" id="bbSqueezeFill" style="width:50%;background:var(--orange)"></div>
+                </div>
+                <div class="squeeze-label" id="bbSqueezeLabel" style="color:var(--orange)">—</div>
+              </div>
+              <div style="height:55px;position:relative;margin-top:6px;"><canvas id="bbChart"></canvas></div>
+            </div>
+
+            <!-- Divergence Alert Panel (full width) -->
+            <div class="insight-card full-width" id="divCard">
+              <div class="insight-title"><span class="dot" style="background:var(--purple)"></span>Divergence Alert — CE
+                vs PE ORS Moving Opposite</div>
+              <div id="divAlertBox" class="div-alert neutral">Load CE and PE sheets to detect divergence</div>
+              <div class="div-pairs">
+                <div class="div-pair">
+                  <div class="div-pair-label">CE ORS — Last Z-Score</div>
+                  <div style="font-size:16px;font-weight:bold" id="divCEZ">—</div>
+                  <div style="font-size:10px;color:var(--muted)" id="divCEDir">—</div>
+                </div>
+                <div class="div-pair">
+                  <div class="div-pair-label">PE ORS — Last Z-Score</div>
+                  <div style="font-size:16px;font-weight:bold" id="divPEZ">—</div>
+                  <div style="font-size:10px;color:var(--muted)" id="divPEDir">—</div>
+                </div>
+                <div class="div-pair">
+                  <div class="div-pair-label">Divergence Score</div>
+                  <div style="font-size:16px;font-weight:bold" id="divScore">—</div>
+                  <div style="font-size:10px;color:var(--muted)" id="divAction">—</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trend Strength (ADX-style) -->
+            <div class="insight-card" id="adxCard">
+              <div class="insight-title"><span class="dot" style="background:var(--accent)"></span>Trend Strength Meter
+                (ADX-style)</div>
+              <div class="adx-meter">
+                <div class="adx-arc-wrap">
+                  <svg width="130" height="70" viewBox="0 0 130 70">
+                    <path d="M 15 65 A 50 50 0 0 1 115 65" fill="none" stroke="#1e2730" stroke-width="10"
+                      stroke-linecap="round" />
+                    <path id="adxArc" d="M 15 65 A 50 50 0 0 1 115 65" fill="none" stroke="var(--accent)"
+                      stroke-width="10" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="157" />
+                    <text x="65" y="58" text-anchor="middle" fill="#cdd9e5" font-size="20" font-family="Courier New"
+                      font-weight="bold" id="adxValText">—</text>
+                    <text x="65" y="68" text-anchor="middle" fill="#636e7b" font-size="8" font-family="Courier New"
+                      id="adxLabelText">ADX</text>
+                  </svg>
+                </div>
+                <div class="adx-rows">
+                  <div class="adx-row"><span style="color:var(--muted)">Directional Move (DM+)</span><span id="adxDMp"
+                      style="color:var(--green)">—</span></div>
+                  <div class="adx-bar">
+                    <div class="adx-fill" id="adxDMpBar" style="background:var(--green);width:0%"></div>
+                  </div>
+                  <div class="adx-row"><span style="color:var(--muted)">Directional Move (DM−)</span><span id="adxDMm"
+                      style="color:var(--red)">—</span></div>
+                  <div class="adx-bar">
+                    <div class="adx-fill" id="adxDMmBar" style="background:var(--red);width:0%"></div>
+                  </div>
+                  <div class="adx-row"><span style="color:var(--muted)">Trend Verdict</span><span id="adxVerdict"
+                      style="font-weight:bold">—</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Session Heatmap -->
+            <div class="insight-card" id="heatCard">
+              <div class="insight-title"><span class="dot" style="background:var(--red)"></span>Session Heatmap — Most
+                Extreme Time Slots</div>
+              <div id="heatmapWrap" style="overflow-y:auto;flex:1;"></div>
+            </div>
+
+            <!-- Multi-Ratio Z Table (full width) -->
+            <div class="insight-card full-width" id="zTableCard">
+              <div class="insight-title"><span class="dot" style="background:var(--yellow)"></span>Multi-Ratio
+                Comparison — All Ratios Ranked by Z-Score</div>
+              <div style="overflow-y:auto;flex:1;">
+                <table class="zrank-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Ratio</th>
+                      <th>Last Value</th>
+                      <th>Z-Score</th>
+                      <th>Z Bar</th>
+                      <th>Signal</th>
+                      <th>vs Mean</th>
+                    </tr>
+                  </thead>
+                  <tbody id="zRankBody">
+                    <tr>
+                      <td colspan="7" style="text-align:center;padding:20px;color:var(--muted)">No data</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div><!-- /insights-area -->
+        </div><!-- /tabInsights -->
+
+      </div><!-- /chart area wrapper -->
+    </div><!-- /layout -->
+  </div><!-- /mainApp -->
+
+  <script>
+    // ─────────────────────────────────────────
+    // STATE
+    // ─────────────────────────────────────────
+    const state = {
+      files: {},      // dateKey → { sheets: { sheetLabel: { ratios: [], data: {} } }, meta: {} }
+      activeDate: null,
+      activeSheet: null,
+      activeRatio: null
+    };
+
+    // Charts
+    let mainChart = null, zsChart = null;
+
+    // ─────────────────────────────────────────
+    // FILE LOADING
+    // ─────────────────────────────────────────
+    function extractDateFromFilename(name) {
+      const m = name.match(/(\d{4}-\d{2}-\d{2})/);
+      if (m) return m[1];
+      const m2 = name.match(/(\d{8})/);
+      if (m2) return m2[1].replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+      return name.replace(/[^\w]/g, '_').replace('.xlsx', '').replace('.xls', '');
+    }
+
+    function parseSheet(wb, sheetName) {
+      const ws = wb.Sheets[sheetName];
+      if (!ws) return null;
+
+      const json = XLSX.utils.sheet_to_json(ws, {
+        header: 1,
+        defval: null
+      });
+
+      if (!json || json.length < 2) return null;
+
+      const headerRow = json[0];
+
+      // First col is ratio name label, rest are times
+      const times = [];
+
+      for (let i = 1; i < headerRow.length; i++) {
+        const v = headerRow[i];
+        if (v == null) continue;
+
+        let tStr;
+
+        if (typeof v === 'number') {
+          const totalSec = Math.round(v * 86400);
+          const h = Math.floor(totalSec / 3600);
+          const m = Math.floor((totalSec % 3600) / 60);
+          const s = totalSec % 60;
+
+          tStr =
+            `${String(h).padStart(2, '0')}:` +
+            `${String(m).padStart(2, '0')}:` +
+            `${String(s).padStart(2, '0')}`;
+        } else {
+          tStr = String(v).trim();
+        }
+
+        times.push({
+          col: i,
+          time: tStr
+        });
+      }
+
+      const ratios = [];
+      const data = {};
+
+      // NEW
+      const spotData = [];
+
+      for (let r = 1; r < json.length; r++) {
+
+        const row = json[r];
+
+        if (!row || !row[0]) continue;
+
+        const rowName = String(row[0]).trim();
+        console.log("Row Name:", rowName);
+        if (!rowName) continue;
+
+        // ==========================
+        // SPOT ROW
+        // ==========================
+        if (rowName.toUpperCase() === "SPOT") {
+
+          for (const t of times) {
+
+            const val = row[t.col];
+
+            if (
+              val !== null &&
+              val !== undefined &&
+              val !== '' &&
+              !isNaN(Number(val))
+            ) {
+              spotData.push({
+                time: t.time,
+                value: Number(val)
+              });
+            }
+          }
+
+          continue;
+        }
+
+        console.log("spot data: ", rowName, spotData)
+
+        // ==========================
+        // RATIO ROWS
+        // ==========================
+        ratios.push(rowName);
+
+        const pairs = [];
+
+        for (const t of times) {
+
+          const val = row[t.col];
+
+          if (
+            val !== null &&
+            val !== undefined &&
+            val !== '' &&
+            !isNaN(Number(val))
+          ) {
+            pairs.push({
+              time: t.time,
+              value: Number(val)
+            });
+          }
+        }
+
+        if (pairs.length > 0) {
+          data[rowName] = pairs;
+        }
+      }
+
+      return {
+        ratios,
+        data,
+        spotData
+      };
+    }
+
+
+    // 1. Run this when the page loads
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshSessionLibrary();
+    });
+
+    async function refreshSessionLibrary() {
+      try {
+        const response = await fetch('http://localhost:5757/list-available-data');
+        const files = await response.json();
+        const container = document.getElementById('libraryChips');
+
+        if (files.length === 0) {
+          container.innerHTML = '<span style="color: var(--red); font-size: 11px;">No files found in /data folder</span>';
+          return;
+        }
+
+        container.innerHTML = ''; // Clear loading message
+
+        files.forEach(file => {
+          const chip = document.createElement('div');
+          chip.style.cssText = `
+                background: var(--bg);
+                border: 1px solid var(--border2);
+                padding: 6px 12px;
+                border-radius: 6px;
+                cursor: pointer;
+                display: flex;
+                flex-direction: column;
+                transition: all 0.2s;
+                min-width: 120px;
+            `;
+          chip.innerHTML = `
+                <span style="font-size: 9px; color: var(--accent); font-weight: bold;">${file.symbol}</span>
+                <span style="font-size: 12px; color: var(--text);">${file.date}</span>
+            `;
+
+          chip.onmouseover = () => chip.style.borderColor = 'var(--accent)';
+          chip.onmouseout = () => chip.style.borderColor = 'var(--border2)';
+
+          // When clicked, download this specific file
+          chip.onclick = () => loadSpecificFile(file.filename);
+
+          container.appendChild(chip);
+        });
+      } catch (err) {
+        document.getElementById('serverStatus').textContent = '● Offline';
+        document.getElementById('serverStatus').style.color = 'var(--red)';
+      }
+    }
+
+    async function loadSpecificFile(filename) {
+      try {
+        const response = await fetch(`http://localhost:5757/get-file-by-name?filename=${filename}`);
+        const fileData = await response.json();
+
+        // Convert base64 to binary
+        const binaryString = atob(fileData.content);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+
+        const blob = new Blob([bytes]);
+        const file = new File([blob], fileData.name);
+
+        // Hide UI elements
+        document.getElementById('uploadZone').style.display = 'none';
+
+        // Use your existing logic to parse and display
+        const dk = await loadFile(file);
+        activateDate(dk);
+
+      } catch (err) {
+        alert("Error loading file: " + err);
+      }
+    }
+
+
+    async function loadFile(file) {
+      const dateKey = extractDateFromFilename(file.name);
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+
+      const sheets = {};
+      for (const sn of wb.SheetNames) {
+        const label = sn.replace(/NIFTY\s+\d+[A-Z]+\d+\s+/i, '').trim();
+        const parsed = parseSheet(wb, sn);
+        if (parsed && parsed.ratios.length > 0) {
+          sheets[label] = parsed;
+        }
+      }
+
+      state.files[dateKey] = { sheets, fileName: file.name, sheetNames: Object.keys(sheets) };
+      return dateKey;
+    }
+
+    document.getElementById('fileInput').addEventListener('change', async function (e) {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      document.getElementById('uploadZone').style.display = 'none';
+
+      for (const f of files) {
+        const dk = await loadFile(f);
+        console.log('Loaded:', dk);
+      }
+
+      renderFilesBar();
+      if (!state.activeDate) {
+        const firstDate = Object.keys(state.files)[0];
+        activateDate(firstDate);
+      }
+      this.value = '';
+    });
+
+    // Drag & drop
+    const uz = document.getElementById('uploadZone');
+    uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('drag'); });
+    uz.addEventListener('dragleave', () => uz.classList.remove('drag'));
+    uz.addEventListener('drop', async e => {
+      e.preventDefault(); uz.classList.remove('drag');
+      const files = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.xlsx') || f.name.endsWith('.xls'));
+      if (!files.length) return;
+      uz.style.display = 'none';
+      for (const f of files) await loadFile(f);
+      renderFilesBar();
+      if (!state.activeDate) activateDate(Object.keys(state.files)[0]);
+    });
+
+    function renderFilesBar() {
+      const bar = document.getElementById('filesBar');
+      const chips = document.getElementById('fileChips');
+      bar.style.display = 'flex';
+      chips.innerHTML = '';
+      for (const dk of Object.keys(state.files)) {
+        const chip = document.createElement('div');
+        chip.className = 'file-chip' + (dk === state.activeDate ? ' active' : '');
+        chip.dataset.date = dk;
+        chip.innerHTML = `<span>📅 ${dk}</span><span class="del" data-date="${dk}">×</span>`;
+        chip.querySelector('span:first-child').onclick = () => activateDate(dk);
+        chip.querySelector('.del').onclick = e => { e.stopPropagation(); removeFile(dk); };
+        chips.appendChild(chip);
+      }
+    }
+
+    function removeFile(dk) {
+      delete state.files[dk];
+      if (state.activeDate === dk) {
+        state.activeDate = null;
+        const remaining = Object.keys(state.files);
+        if (remaining.length) activateDate(remaining[0]);
+        else {
+          document.getElementById('mainApp').style.display = 'none';
+          document.getElementById('uploadZone').style.display = 'block';
+          document.getElementById('filesBar').style.display = 'none';
+        }
+      }
+      renderFilesBar();
+    }
+
+    // ─────────────────────────────────────────
+    // ACTIVATE DATE / SHEET / RATIO
+    // ─────────────────────────────────────────
+    function activateDate(dk) {
+      state.activeDate = dk;
+      renderFilesBar();
+      document.getElementById('mainApp').style.display = 'flex';
+
+      const fd = state.files[dk];
+      document.getElementById('navInfo').textContent = `📅 ${dk}  ·  ${fd.sheetNames.length} sheets`;
+
+      // Populate date select
+      const dateSel = document.getElementById('dateSel');
+      dateSel.innerHTML = '';
+      for (const d of Object.keys(state.files)) {
+        const o = document.createElement('option');
+        o.value = d; o.textContent = d;
+        dateSel.appendChild(o);
+      }
+      dateSel.value = dk;
+
+      // Populate sheets
+      const sheetSel = document.getElementById('sheetSel');
+      sheetSel.innerHTML = '';
+      for (const sn of fd.sheetNames) {
+        const o = document.createElement('option');
+        o.value = sn; o.textContent = sn;
+        sheetSel.appendChild(o);
+      }
+      // Pick default: CE 100 or first
+      const defSheet = fd.sheetNames.find(s => s === 'CE 100') || fd.sheetNames[0];
+      sheetSel.value = defSheet;
+      activateSheet(defSheet);
+    }
+
+    function activateSheet(sn) {
+      state.activeSheet = sn;
+      const fd = state.files[state.activeDate];
+      const sheet = fd.sheets[sn];
+      const ratioSel = document.getElementById('ratioSel');
+      ratioSel.innerHTML = '';
+      for (const r of sheet.ratios) {
+        const o = document.createElement('option');
+        o.value = r; o.textContent = r;
+        ratioSel.appendChild(o);
+      }
+      // Default: prefer 24700
+      const defRatio = sheet.ratios.find(r => r.includes('24700') && r.includes('24800'))
+        || sheet.ratios.find(r => r.includes('24700'))
+        || sheet.ratios[Math.floor(sheet.ratios.length / 2)];
+      if (defRatio) ratioSel.value = defRatio;
+      activateRatio(ratioSel.value);
+    }
+
+    function activateRatio(ratio) {
+      state.activeRatio = ratio;
+      const fd = state.files[state.activeDate];
+      const sheet = fd.sheets[state.activeSheet];
+      const pairs = sheet.data[ratio];
+      if (!pairs || pairs.length === 0) {
+        document.getElementById('chartTitle').textContent = ratio;
+        document.getElementById('chartSub').textContent = 'No data available';
+        return;
+      }
+      renderAll(ratio, pairs, state.activeSheet, state.activeDate);
+      // Re-render insights tab if visible
+      if (document.getElementById('tabInsights').classList.contains('active')) renderInsights();
+    }
+
+    // ─────────────────────────────────────────
+    // RENDER
+    // ─────────────────────────────────────────
+    function computeStats(vals) {
+      const n = vals.length;
+      const open = vals[0], close = vals[n - 1];
+      const high = Math.max(...vals), low = Math.min(...vals);
+      const mean = vals.reduce((a, b) => a + b, 0) / n;
+      const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
+      const std = Math.sqrt(variance);
+      const change = close - open;
+      const changePct = open !== 0 ? (change / Math.abs(open) * 100) : 0;
+
+      const extHigh = mean + 2 * std;
+      const high1 = mean + std;
+      const low1 = mean - std;
+      const extLow = mean - 2 * std;
+
+      const aboveHigh = vals.filter(v => v > high1).length;
+      const belowLow = vals.filter(v => v < low1).length;
+      const inMid = n - aboveHigh - belowLow;
+
+      return {
+        n, open, close, high, low, mean, std, change, changePct,
+        extHigh, high1, low1, extLow, aboveHigh, belowLow, inMid
+      };
+    }
+
+    function getSignal(last, mean, std, change, sheetLabel) {
+      const z = std > 0 ? (last - mean) / std : 0;
+      const isCE = sheetLabel.includes('CE');
+      const isPE = sheetLabel.includes('PE');
+
+      let sig = 'neutral', title = '— NEUTRAL', text = '';
+
+      if (isCE) {
+        if (z < -1.5) {
+          sig = 'bullish'; title = '▲ STRONG BUY SIGNAL';
+          text = `CE ORS at extreme low (Z=${z.toFixed(2)}). Lower CE premium collapsing relative to upper CE. Indicates strong upward momentum. Upper strike becoming ATM. Consider buying CE at upper strike.`;
+        } else if (z < -0.8) {
+          sig = 'bullish'; title = '▲ BUY ZONE';
+          text = `CE ORS below mean (Z=${z.toFixed(2)}). Market leaning bullish. Lower CE losing premium advantage. Watch for continued drop to confirm entry.`;
+        } else if (z > 1.5) {
+          sig = 'bearish'; title = '▼ STRONG SELL SIGNAL';
+          text = `CE ORS at extreme high (Z=${z.toFixed(2)}). Lower CE vastly more expensive than upper CE. Spot well below lower strike. Selling CE or buying PE favored.`;
+        } else if (z > 0.8) {
+          sig = 'bearish'; title = '▼ SELL ZONE';
+          text = `CE ORS above mean (Z=${z.toFixed(2)}). Lower CE premium expanding. Bearish positioning. Consider selling CE or hedging longs.`;
+        } else if (Math.abs(z) < 0.3) {
+          sig = 'caution'; title = '◈ RANGE / TRANSITION';
+          text = `CE ORS near mean (Z=${z.toFixed(2)}). Price ratio balanced. Spot near mid-range. Wait for breakout direction before trading.`;
+        } else {
+          sig = 'neutral'; title = '— WATCH';
+          text = `CE ORS in neutral zone (Z=${z.toFixed(2)}). No clear edge. Monitor for extremes before entering.`;
+        }
+      } else if (isPE) {
+        if (z > 1.5) {
+          sig = 'bearish'; title = '▼ STRONG SELL SIGNAL';
+          text = `PE ORS at extreme high (Z=${z.toFixed(2)}). Upper put extremely expensive. Heavy PUT buying at lower strikes. Strong bearish sentiment. Consider selling CE or buying PE.`;
+        } else if (z > 0.8) {
+          sig = 'bearish'; title = '▼ SELL / HEDGE ZONE';
+          text = `PE ORS elevated (Z=${z.toFixed(2)}). Increased put premium. Bearish bias building. Good level to hedge longs or initiate puts.`;
+        } else if (z < -1.5) {
+          sig = 'bullish'; title = '▲ STRONG BUY SIGNAL';
+          text = `PE ORS at extreme low (Z=${z.toFixed(2)}). Put premiums collapsing. Bearish pressure easing. Favorable for buying CE or closing put hedges.`;
+        } else if (z < -0.8) {
+          sig = 'bullish'; title = '▲ BUY ZONE';
+          text = `PE ORS below mean (Z=${z.toFixed(2)}). Put spreads cheapening. Bullish bias possible. Watch for continued decline to confirm.`;
+        } else {
+          sig = 'neutral'; title = '— NEUTRAL';
+          text = `PE ORS in normal range (Z=${z.toFixed(2)}). Balanced put positioning. No strong directional signal.`;
+        }
+      }
+
+      const trendNote = change > 0
+        ? ` | Day trend: ▲ Rising (+${change.toFixed(2)})`
+        : ` | Day trend: ▼ Falling (${change.toFixed(2)})`;
+      text += trendNote;
+
+      return { sig, title, text, z };
+    }
+
+    function getTradeZones(mean, std, sheetLabel) {
+      const isCE = sheetLabel.includes('CE');
+      const buyZone = isCE ? `ORS < ${(mean - std).toFixed(2)} (Z < -1)\nLower CE premium collapsing → spot moving UP\nAction: Buy CE (upper strike) / Sell PE`
+        : `ORS < ${(mean - std).toFixed(2)} (Z < -1)\nPut spreads cheapening → bullish shift\nAction: Buy CE / Square off PE positions`;
+      const sellZone = isCE ? `ORS > ${(mean + std).toFixed(2)} (Z > +1)\nLower CE premium dominating → spot moving DOWN\nAction: Sell CE / Buy PE (lower strike)`
+        : `ORS > ${(mean + std).toFixed(2)} (Z > +1)\nHeavy put buying → bearish momentum\nAction: Buy PE / Sell CE`;
+      const waitZone = `${(mean - std).toFixed(2)} ≤ ORS ≤ ${(mean + std).toFixed(2)}\nRatio within 1σ of mean\nAvoid initiating directional trades`;
+      return { buyZone, sellZone, waitZone };
+    }
+
+    function rowSignal(val, mean, std) {
+      const z = std > 0 ? (val - mean) / std : 0;
+      if (z > 1.5) return { label: 'SELL', cls: 'sb-sell', note: 'Extreme High' };
+      if (z > 0.8) return { label: 'SELL', cls: 'sb-sell', note: 'Above High' };
+      if (z < -1.5) return { label: 'BUY', cls: 'sb-buy', note: 'Extreme Low' };
+      if (z < -0.8) return { label: 'BUY', cls: 'sb-buy', note: 'Below Low' };
+      if (Math.abs(z) < 0.3) return { label: 'WAIT', cls: 'sb-wait', note: 'Near Mean' };
+      return { label: 'HOLD', cls: 'sb-neutral', note: '—' };
+    }
+
+    function renderAll(ratio, pairs, sheetLabel, dateKey) {
+      const times = pairs.map(p => p.time.slice(0, 5));
+      const vals = pairs.map(p => p.value);
+      const s = computeStats(vals);
+      const isCE = sheetLabel.includes('CE');
+      const sheet = state.files[state.activeDate]
+        .sheets[state.activeSheet];
+
+      const spotVals = (sheet.spotData || []).map(x => x.value);
+      // Header
+      document.getElementById('chartTitle').textContent = ratio;
+      document.getElementById('chartSub').textContent = `${sheetLabel}  ·  ${dateKey}  ·  ${s.n} data points`;
+
+      // Top stats
+      const last = s.close;
+      document.getElementById('tsLast').textContent = last.toFixed(2);
+      document.getElementById('tsLast').style.color = last > s.mean ? 'var(--red)' : 'var(--green)';
+      const chgTxt = (s.change >= 0 ? '+' : '') + s.change.toFixed(2) + ' (' + (s.changePct >= 0 ? '+' : '') + s.changePct.toFixed(1) + '%)';
+      document.getElementById('tsChg').textContent = chgTxt;
+      document.getElementById('tsChg').style.color = s.change >= 0 ? 'var(--green)' : 'var(--red)';
+      const trendDir = s.change >= 0 ? '▲ UP' : '▼ DOWN';
+      document.getElementById('tsTrend').textContent = trendDir;
+      document.getElementById('tsTrend').style.color = s.change >= 0 ? 'var(--green)' : 'var(--red)';
+
+      // Sidebar stats
+      document.getElementById('sO').textContent = s.open.toFixed(2);
+      document.getElementById('sC').textContent = s.close.toFixed(2);
+      document.getElementById('sH').textContent = s.high.toFixed(2);
+      document.getElementById('sL').textContent = s.low.toFixed(2);
+      document.getElementById('sMn').textContent = s.mean.toFixed(2);
+      document.getElementById('sStd').textContent = s.std.toFixed(2);
+      document.getElementById('sChg').textContent = chgTxt;
+      document.getElementById('sChg').style.color = s.change >= 0 ? 'var(--green)' : 'var(--red)';
+      document.getElementById('sPts').textContent = s.n;
+
+      // Signal
+      const sig = getSignal(last, s.mean, s.std, s.change, sheetLabel);
+      const sb = document.getElementById('signalBox');
+      sb.className = 'signal-box ' + sig.sig;
+      document.getElementById('signalTitle').textContent = sig.title;
+      document.getElementById('signalText').textContent = sig.text;
+
+      // Levels
+      document.getElementById('lEH').textContent = s.extHigh.toFixed(2);
+      document.getElementById('lH').textContent = s.high1.toFixed(2);
+      document.getElementById('lM').textContent = s.mean.toFixed(2);
+      document.getElementById('lLv').textContent = s.low1.toFixed(2);
+      document.getElementById('lEL').textContent = s.extLow.toFixed(2);
+
+      // Trade zones
+      const tz = getTradeZones(s.mean, s.std, sheetLabel);
+      document.getElementById('tzBuy').textContent = tz.buyZone;
+      document.getElementById('tzSell').textContent = tz.sellZone;
+      document.getElementById('tzWait').textContent = tz.waitZone;
+
+      // Distribution
+      const pctH = (s.aboveHigh / s.n * 100).toFixed(0);
+      const pctM = (s.inMid / s.n * 100).toFixed(0);
+      const pctL = (s.belowLow / s.n * 100).toFixed(0);
+      document.getElementById('dH').textContent = `${s.aboveHigh} pts (${pctH}%)`;
+      document.getElementById('dM').textContent = `${s.inMid} pts (${pctM}%)`;
+      document.getElementById('dL').textContent = `${s.belowLow} pts (${pctL}%)`;
+
+      // ── MAIN CHART ──
+      const lineColor = s.change >= 0 ? '#3fb950' : '#f85149';
+      const fillColor = s.change >= 0 ? 'rgba(63,185,80,0.06)' : 'rgba(248,81,73,0.06)';
+
+      const meanData = Array(vals.length).fill(s.mean);
+      const h1Data = Array(vals.length).fill(s.high1);
+      const l1Data = Array(vals.length).fill(s.low1);
+      const h2Data = Array(vals.length).fill(s.extHigh);
+      const l2Data = Array(vals.length).fill(s.extLow);
+
+      if (mainChart) mainChart.destroy();
+      mainChart = new Chart(document.getElementById('mainChart'), {
+        type: 'line',
+        data: {
+          labels: times,
+          datasets: [
+            {
+              label: 'Spot',
+              data: spotVals,
+              borderColor: '#00BFFF',
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0,
+              fill: false,
+              yAxisID: 'y1',
+              order: 0
+            },
+            {
+              label: 'ORS', data: vals, borderColor: lineColor, backgroundColor: fillColor,
+              borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.15, fill: true, order: 1
+            },
+            {
+              label: 'Mean', data: meanData, borderColor: '#e3b341', borderWidth: 1,
+              borderDash: [4, 4], pointRadius: 0, tension: 0, fill: false, order: 2
+            },
+            {
+              label: '+1σ', data: h1Data, borderColor: 'rgba(248,81,73,.5)', borderWidth: 1,
+              borderDash: [2, 3], pointRadius: 0, tension: 0, fill: false, order: 3
+            },
+            {
+              label: '-1σ', data: l1Data, borderColor: 'rgba(63,185,80,.5)', borderWidth: 1,
+              borderDash: [2, 3], pointRadius: 0, tension: 0, fill: false, order: 4
+            },
+            {
+              label: '+2σ', data: h2Data, borderColor: 'rgba(248,81,73,.25)', borderWidth: 1,
+              borderDash: [1, 4], pointRadius: 0, tension: 0, fill: false, order: 5
+            },
+            {
+              label: '-2σ', data: l2Data, borderColor: 'rgba(63,185,80,.25)', borderWidth: 1,
+              borderDash: [1, 4], pointRadius: 0, tension: 0, fill: false, order: 6
+            },
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: true, labels: { color: '#636e7b', font: { size: 10, family: 'Courier New' }, boxWidth: 20 } },
+            tooltip: {
+              backgroundColor: '#0e1318', borderColor: '#1e2730', borderWidth: 1,
+              titleColor: '#636e7b', bodyColor: '#cdd9e5', padding: 10,
+              callbacks: {
+                label: i => ` ${i.dataset.label}: ${i.raw !== null ? Number(i.raw).toFixed(2) : 'N/A'}`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#636e7b', font: { size: 10, family: 'Courier New' }, maxTicksLimit: 13, maxRotation: 0 }, grid: { color: '#1e2730' } },
+            y: { ticks: { color: '#636e7b', font: { size: 11, family: 'Courier New' } }, grid: { color: '#1e2730' }, grace: '5%' },
+            y1: {
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: { color: '#00BFFF' }
+            }
+          }
+        }
+      });
+
+      // ── Z-SCORE CHART ──
+      const zScores = vals.map(v => s.std > 0 ? (v - s.mean) / s.std : 0);
+      const zColors = zScores.map(z => {
+        if (z > 1.5) return 'rgba(248,81,73,.8)';
+        if (z > 0.8) return 'rgba(248,81,73,.4)';
+        if (z < -1.5) return 'rgba(63,185,80,.8)';
+        if (z < -0.8) return 'rgba(63,185,80,.4)';
+        return 'rgba(210,153,34,.5)';
+      });
+
+      if (zsChart) zsChart.destroy();
+      zsChart = new Chart(document.getElementById('zsChart'), {
+        type: 'bar',
+        data: {
+          labels: times,
+          datasets: [
+            { label: 'Z-Score', data: zScores, backgroundColor: zColors, borderWidth: 0, barPercentage: 1.0, categoryPercentage: 1.0 },
+            { type: 'line', label: '+1σ boundary', data: Array(zScores.length).fill(1), borderColor: 'rgba(248,81,73,.6)', borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false },
+            { type: 'line', label: '-1σ boundary', data: Array(zScores.length).fill(-1), borderColor: 'rgba(63,185,80,.6)', borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false },
+            { type: 'line', label: '+2σ boundary', data: Array(zScores.length).fill(2), borderColor: 'rgba(248,81,73,.3)', borderWidth: 1, borderDash: [2, 4], pointRadius: 0, fill: false },
+            { type: 'line', label: '-2σ boundary', data: Array(zScores.length).fill(-2), borderColor: 'rgba(63,185,80,.3)', borderWidth: 1, borderDash: [2, 4], pointRadius: 0, fill: false },
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0e1318', borderColor: '#1e2730', borderWidth: 1,
+              titleColor: '#636e7b', bodyColor: '#cdd9e5', padding: 8,
+              callbacks: {
+                label: i => i.datasetIndex === 0 ? ` Z: ${Number(i.raw).toFixed(2)}` : null,
+                afterLabel: i => {
+                  if (i.datasetIndex !== 0) return null;
+                  const z = Number(i.raw);
+                  if (z > 1.5) return ' → STRONG SELL';
+                  if (z > 0.8) return ' → SELL';
+                  if (z < -1.5) return ' → STRONG BUY';
+                  if (z < -0.8) return ' → BUY';
+                  return ' → WAIT / HOLD';
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#636e7b', font: { size: 10, family: 'Courier New' }, maxTicksLimit: 13, maxRotation: 0 }, grid: { color: '#1e2730' } },
+            y: { ticks: { color: '#636e7b', font: { size: 11, family: 'Courier New' } }, grid: { color: '#1e2730' } }
+          }
+        }
+      });
+
+      // ── DATA TABLE ──
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      for (let i = 0; i < pairs.length; i++) {
+        const { time, value } = pairs[i];
+        const z = zScores[i];
+        const vs = value - s.mean;
+        const rowSig = rowSignal(value, s.mean, s.std);
+        const tr = document.createElement('tr');
+        const zCls = z > 0.8 ? 'td-red' : z < -0.8 ? 'td-green' : Math.abs(z) < 0.3 ? 'td-orange' : '';
+        const vsCls = vs > 0 ? 'td-red' : 'td-green';
+        tr.innerHTML = `
+      <td class="td-muted">${time.slice(0, 5)}</td>
+      <td style="font-weight:bold">${value.toFixed(2)}</td>
+      <td class="${zCls}">${z.toFixed(2)}</td>
+      <td class="${vsCls}">${vs >= 0 ? '+' : ''}${vs.toFixed(2)}</td>
+      <td><span class="signal-badge ${rowSig.cls}">${rowSig.label}</span></td>
+      <td class="td-muted">${rowSig.note}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ─────────────────────────────────────────
+    // EVENT LISTENERS
+    // ─────────────────────────────────────────
+    document.getElementById('dateSel').addEventListener('change', function () {
+      activateDate(this.value);
+    });
+    document.getElementById('sheetSel').addEventListener('change', function () {
+      activateSheet(this.value);
+    });
+    document.getElementById('ratioSel').addEventListener('change', function () {
+      activateRatio(this.value);
+    });
+
+    // ==========================================
+    // AUTO LOAD FILES FROM V DRIVE
+    // ==========================================
+
+    async function loadFilesByDate() {
+
+      const selectedDate = document.getElementById('autoDate').value;
+
+      if (!selectedDate) {
+        alert("Please select date");
+        return;
+      }
+
+      try {
+
+        // Call backend API
+        const response = await fetch(`http://localhost:5757/get-files?date=${selectedDate}`);
+
+        const files = await response.json();
+
+        if (!files.length) {
+          alert("No files found");
+          return;
+        }
+
+        document.getElementById('uploadZone').style.display = 'none';
+
+        for (const fileData of files) {
+
+          // Convert base64 back to binary
+          const binaryString = atob(fileData.content);
+          const bytes = new Uint8Array(binaryString.length);
+
+          for (let i = 0; i < binaryString.length; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+          }
+
+          const blob = new Blob([bytes]);
+
+          const file = new File([blob], fileData.name);
+
+          const dk = await loadFile(file);
+
+          console.log("Loaded:", dk);
+        }
+
+        renderFilesBar();
+
+        if (!state.activeDate) {
+          const firstDate = Object.keys(state.files)[0];
+          activateDate(firstDate);
+        }
+
+      } catch (err) {
+        console.error(err);
+        alert("Failed to load files");
+      }
+    }
+
+    // ─────────────────────────────────────────
+    // TAB SWITCHING
+    // ─────────────────────────────────────────
+    function switchTab(tab) {
+      document.getElementById('tabMain').classList.toggle('active', tab === 'main');
+      document.getElementById('tabInsights').classList.toggle('active', tab === 'insights');
+      document.getElementById('tabBtnMain').classList.toggle('active', tab === 'main');
+      document.getElementById('tabBtnInsights').classList.toggle('active', tab === 'insights');
+      if (tab === 'insights' && state.activeRatio) renderInsights();
+    }
+
+    // ─────────────────────────────────────────
+    // INDICATOR MATH
+    // ─────────────────────────────────────────
+    function computeRSI(vals, period = 14) {
+      if (vals.length < period + 1) return Array(vals.length).fill(50);
+      const rsi = Array(period).fill(null);
+      let avgGain = 0, avgLoss = 0;
+      for (let i = 1; i <= period; i++) {
+        const d = vals[i] - vals[i - 1];
+        if (d > 0) avgGain += d; else avgLoss -= d;
+      }
+      avgGain /= period; avgLoss /= period;
+      rsi.push(avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss));
+      for (let i = period + 1; i < vals.length; i++) {
+        const d = vals[i] - vals[i - 1];
+        avgGain = (avgGain * (period - 1) + Math.max(d, 0)) / period;
+        avgLoss = (avgLoss * (period - 1) + Math.max(-d, 0)) / period;
+        rsi.push(avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss));
+      }
+      return rsi;
+    }
+
+    function computeEMA(vals, period) {
+      const k = 2 / (period + 1);
+      const ema = [vals[0]];
+      for (let i = 1; i < vals.length; i++) ema.push(vals[i] * k + ema[i - 1] * (1 - k));
+      return ema;
+    }
+
+    function computeVWAP(vals) {
+      // VWAP as cumulative mean (equal-weight since no volume, using index as weight proxy)
+      const cum = [], vwap = [];
+      let sum = 0;
+      for (let i = 0; i < vals.length; i++) {
+        sum += vals[i];
+        vwap.push(sum / (i + 1));
+      }
+      return vwap;
+    }
+
+    function computeBB(vals, period = 20, mult = 2) {
+      const upper = [], lower = [], mid = [], bw = [];
+      for (let i = 0; i < vals.length; i++) {
+        const slice = vals.slice(Math.max(0, i - period + 1), i + 1);
+        const m = slice.reduce((a, b) => a + b, 0) / slice.length;
+        const std = Math.sqrt(slice.reduce((a, b) => a + (b - m) ** 2, 0) / slice.length);
+        mid.push(m);
+        upper.push(m + mult * std);
+        lower.push(m - mult * std);
+        bw.push(std > 0 ? (mult * 2 * std) / m : 0);
+      }
+      return { upper, lower, mid, bw };
+    }
+
+    function computeADX(vals, period = 14) {
+      if (vals.length < period + 1) return { adx: 25, diPlus: 50, diMinus: 50 };
+      let dmPlus = 0, dmMinus = 0, tr = 0;
+      for (let i = 1; i <= period; i++) {
+        const up = vals[i] - vals[i - 1];
+        const dn = vals[i - 1] - vals[i];
+        dmPlus += Math.max(up > dn && up > 0 ? up : 0, 0);
+        dmMinus += Math.max(dn > up && dn > 0 ? dn : 0, 0);
+        tr += Math.abs(up);
+      }
+      if (tr === 0) return { adx: 0, diPlus: 0, diMinus: 0 };
+      const diP = 100 * dmPlus / tr;
+      const diM = 100 * dmMinus / tr;
+      const dx = (diP + diM) > 0 ? 100 * Math.abs(diP - diM) / (diP + diM) : 0;
+      return { adx: Math.min(dx, 100), diPlus: diP, diMinus: diM };
+    }
+
+    // ─────────────────────────────────────────
+    // CHART INSTANCES FOR INSIGHTS
+    // ─────────────────────────────────────────
+    let rsiChart2 = null, vwapChart2 = null, emaChart2 = null, bbChart2 = null;
+
+    const microChartOpts = (yMin, yMax, color, refLines) => ({
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      animation: false,
+      scales: {
+        x: { display: false },
+        y: {
+          display: true, min: yMin, max: yMax,
+          ticks: { color: '#636e7b', font: { size: 8, family: 'Courier New' }, maxTicksLimit: 3 },
+          grid: { color: '#1e2730' }
+        }
+      }
+    });
+
+    // ─────────────────────────────────────────
+    // RENDER INSIGHTS TAB
+    // ─────────────────────────────────────────
+    function renderInsights() {
+      const fd = state.files[state.activeDate];
+      const sheet = fd.sheets[state.activeSheet];
+      const pairs = sheet.data[state.activeRatio];
+      if (!pairs || !pairs.length) return;
+
+      const vals = pairs.map(p => p.value);
+      const times = pairs.map(p => p.time.slice(0, 5));
+      const s = computeStats(vals);
+
+      // ── RSI ──
+      const rsiArr = computeRSI(vals);
+      const lastRSI = rsiArr.filter(v => v !== null).pop() || 50;
+      document.getElementById('rsiValue').textContent = lastRSI.toFixed(1);
+      const rsiColor = lastRSI > 70 ? 'var(--red)' : lastRSI < 30 ? 'var(--green)' : 'var(--orange)';
+      document.getElementById('rsiValue').style.color = rsiColor;
+      document.getElementById('rsiFill').style.width = lastRSI + '%';
+      document.getElementById('rsiFill').style.background = rsiColor;
+      const rsiZoneTxt = lastRSI > 70 ? 'OVERBOUGHT' : lastRSI < 30 ? 'OVERSOLD' : lastRSI > 55 ? 'BULLISH' : lastRSI < 45 ? 'BEARISH' : 'NEUTRAL';
+      document.getElementById('rsiZone').textContent = rsiZoneTxt;
+      const rsiSigTxt = lastRSI > 70 ? '⚠ Overextended — Expect Reversal' : lastRSI < 30 ? '✦ Deeply Oversold — Bounce Likely' : '— Mid Range';
+      document.getElementById('rsiSignal').textContent = rsiSigTxt;
+      document.getElementById('rsiSignal').style.color = rsiColor;
+
+      const rsiPlotData = rsiArr.map((v, i) => ({ x: times[i], y: v }));
+      if (rsiChart2) rsiChart2.destroy();
+      rsiChart2 = new Chart(document.getElementById('rsiChart'), {
+        type: 'line',
+        data: {
+          labels: times,
+          datasets: [
+            { data: rsiArr, borderColor: 'var(--purple)', borderWidth: 1.5, pointRadius: 0, tension: 0.2, fill: false },
+            { data: Array(vals.length).fill(70), borderColor: 'rgba(248,81,73,.4)', borderWidth: 1, borderDash: [3, 3], pointRadius: 0, fill: false },
+            { data: Array(vals.length).fill(30), borderColor: 'rgba(63,185,80,.4)', borderWidth: 1, borderDash: [3, 3], pointRadius: 0, fill: false },
+          ]
+        },
+        options: { ...microChartOpts(0, 100), animation: false }
+      });
+
+      // ── VWAP ──
+      const vwapArr = computeVWAP(vals);
+      const lastVWAP = vwapArr[vwapArr.length - 1];
+      const currentVal = vals[vals.length - 1];
+      const vwapDev = currentVal - lastVWAP;
+      const vwapDevPct = lastVWAP !== 0 ? (vwapDev / lastVWAP * 100) : 0;
+      const pctAbove = vals.filter((v, i) => v > vwapArr[i]).length / vals.length * 100;
+      document.getElementById('vwapVal').textContent = lastVWAP.toFixed(3);
+      document.getElementById('vwapDev').textContent = (vwapDev >= 0 ? '+' : '') + vwapDev.toFixed(3) + ' (' + vwapDevPct.toFixed(2) + '%)';
+      document.getElementById('vwapDev').style.color = vwapDev > 0 ? 'var(--red)' : 'var(--green)';
+      document.getElementById('vwapPctAbove').textContent = pctAbove.toFixed(0) + '% of session above VWAP';
+      const vBadge = document.getElementById('vwapRelBadge');
+      if (Math.abs(vwapDevPct) < 0.5) { vBadge.textContent = '≈ AT VWAP'; vBadge.className = 'vwap-badge vwap-at'; }
+      else if (currentVal > lastVWAP) { vBadge.textContent = '▲ ABOVE VWAP'; vBadge.className = 'vwap-badge vwap-above'; }
+      else { vBadge.textContent = '▼ BELOW VWAP'; vBadge.className = 'vwap-badge vwap-below'; }
+
+      if (vwapChart2) vwapChart2.destroy();
+      vwapChart2 = new Chart(document.getElementById('vwapChart'), {
+        type: 'line',
+        data: {
+          labels: times,
+          datasets: [
+            { data: vals, borderColor: 'rgba(205,217,229,.5)', borderWidth: 1, pointRadius: 0, tension: 0, fill: false, label: 'ORS' },
+            { data: vwapArr, borderColor: 'var(--cyan)', borderWidth: 2, pointRadius: 0, tension: 0.2, fill: false, label: 'VWAP' },
+          ]
+        },
+        options: { ...microChartOpts(null, null), animation: false }
+      });
+
+      // ── EMA CROSSOVER ──
+      const ema9 = computeEMA(vals, 9);
+      const ema21 = computeEMA(vals, 21);
+      const lastE9 = ema9[ema9.length - 1], lastE21 = ema21[ema21.length - 1];
+      const spread = lastE9 - lastE21;
+      document.getElementById('emaFastVal').textContent = lastE9.toFixed(3);
+      document.getElementById('emaSlowVal').textContent = lastE21.toFixed(3);
+      document.getElementById('emaSpread').textContent = (spread >= 0 ? '+' : '') + spread.toFixed(3);
+      document.getElementById('emaSpread').style.color = spread > 0 ? 'var(--green)' : 'var(--red)';
+
+      // Detect crossover
+      let crossType = null, crossIdx = -1;
+      for (let i = ema9.length - 1; i > 1; i--) {
+        const prevDiff = ema9[i - 1] - ema21[i - 1];
+        const currDiff = ema9[i] - ema21[i];
+        if (prevDiff < 0 && currDiff >= 0) { crossType = 'bull'; crossIdx = i; break; }
+        if (prevDiff > 0 && currDiff <= 0) { crossType = 'bear'; crossIdx = i; break; }
+      }
+      const badge = document.getElementById('emaCrossBadge');
+      if (spread > 0.001) { badge.textContent = '▲ BULLISH'; badge.className = 'ema-badge ema-bull'; }
+      else if (spread < -0.001) { badge.textContent = '▼ BEARISH'; badge.className = 'ema-badge ema-bear'; }
+      else { badge.textContent = '◆ NEUTRAL'; badge.className = 'ema-badge ema-neut'; }
+
+      const evEl = document.getElementById('emaCrossEvent');
+      if (crossType && crossIdx > 0) {
+        evEl.style.display = 'block';
+        evEl.className = 'cross-event ' + (crossType === 'bull' ? 'cross-bull' : 'cross-bear');
+        evEl.textContent = (crossType === 'bull' ? '▲ GOLDEN CROSS' : '▼ DEATH CROSS') + ` at ${times[crossIdx]} (${ema9.length - 1 - crossIdx} bars ago)`;
+      } else { evEl.style.display = 'none'; }
+
+      if (emaChart2) emaChart2.destroy();
+      emaChart2 = new Chart(document.getElementById('emaChart'), {
+        type: 'line',
+        data: {
+          labels: times,
+          datasets: [
+            { data: vals, borderColor: 'rgba(205,217,229,.3)', borderWidth: 1, pointRadius: 0, tension: 0, fill: false },
+            { data: ema9, borderColor: 'var(--yellow)', borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: false },
+            { data: ema21, borderColor: 'var(--accent)', borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: false },
+          ]
+        },
+        options: { ...microChartOpts(null, null), animation: false }
+      });
+
+      // ── BOLLINGER BANDS ──
+      const bb = computeBB(vals, Math.min(20, Math.floor(vals.length / 2)));
+      const lastU = bb.upper[bb.upper.length - 1];
+      const lastL = bb.lower[bb.lower.length - 1];
+      const lastBW = bb.bw[bb.bw.length - 1];
+      const maxBW = Math.max(...bb.bw.filter(v => isFinite(v)));
+      const minBW = Math.min(...bb.bw.filter(v => isFinite(v)));
+      const bwNorm = maxBW > minBW ? (lastBW - minBW) / (maxBW - minBW) : 0.5;
+      const pctB = (lastU - lastL) > 0 ? (currentVal - lastL) / (lastU - lastL) : 0.5;
+      document.getElementById('bbUpper').textContent = lastU.toFixed(3);
+      document.getElementById('bbLower').textContent = lastL.toFixed(3);
+      document.getElementById('bbWidth').textContent = (lastU - lastL).toFixed(3);
+      document.getElementById('bbPctB').textContent = (pctB * 100).toFixed(1) + '%';
+      document.getElementById('bbSqueezeFill').style.width = (bwNorm * 100) + '%';
+      const sqColor = bwNorm < 0.2 ? 'var(--purple)' : bwNorm < 0.4 ? 'var(--orange)' : 'var(--green)';
+      document.getElementById('bbSqueezeFill').style.background = sqColor;
+      const sqLabel = bwNorm < 0.2 ? '🔴 TIGHT SQUEEZE — Breakout Imminent!' : bwNorm < 0.4 ? '🟡 NARROWING — Watch for Move' : '🟢 EXPANDED — Post-Breakout Phase';
+      document.getElementById('bbSqueezeLabel').textContent = sqLabel;
+      document.getElementById('bbSqueezeLabel').style.color = sqColor;
+
+      if (bbChart2) bbChart2.destroy();
+      bbChart2 = new Chart(document.getElementById('bbChart'), {
+        type: 'line',
+        data: {
+          labels: times,
+          datasets: [
+            { data: vals, borderColor: 'rgba(205,217,229,.6)', borderWidth: 1.5, pointRadius: 0, tension: 0, fill: false },
+            { data: bb.upper, borderColor: 'rgba(248,81,73,.5)', borderWidth: 1, pointRadius: 0, tension: 0.2, fill: false },
+            { data: bb.lower, borderColor: 'rgba(63,185,80,.5)', borderWidth: 1, pointRadius: 0, tension: 0.2, fill: false },
+            { data: bb.mid, borderColor: 'rgba(210,153,34,.4)', borderWidth: 1, borderDash: [3, 3], pointRadius: 0, tension: 0.2, fill: false },
+          ]
+        },
+        options: { ...microChartOpts(null, null), animation: false }
+      });
+
+      // ── DIVERGENCE ALERT ──
+      const ceSheet = Object.keys(fd.sheets).find(k => k.includes('CE'));
+      const peSheet = Object.keys(fd.sheets).find(k => k.includes('PE'));
+      const box = document.getElementById('divAlertBox');
+      if (ceSheet && peSheet) {
+        const ceRatios = fd.sheets[ceSheet].ratios;
+        const peRatios = fd.sheets[peSheet].ratios;
+        const ceR = ceRatios[Math.floor(ceRatios.length / 2)];
+        const peR = peRatios[Math.floor(peRatios.length / 2)];
+        const ceVals = (fd.sheets[ceSheet].data[ceR] || []).map(p => p.value);
+        const peVals = (fd.sheets[peSheet].data[peR] || []).map(p => p.value);
+        if (ceVals.length > 5 && peVals.length > 5) {
+          const ceSt = computeStats(ceVals);
+          const peSt = computeStats(peVals);
+          const ceZ = ceSt.std > 0 ? (ceVals[ceVals.length - 1] - ceSt.mean) / ceSt.std : 0;
+          const peZ = peSt.std > 0 ? (peVals[peVals.length - 1] - peSt.mean) / peSt.std : 0;
+          document.getElementById('divCEZ').textContent = ceZ.toFixed(2);
+          document.getElementById('divCEZ').style.color = ceZ > 0 ? 'var(--red)' : 'var(--green)';
+          document.getElementById('divCEDir').textContent = ceZ > 0.5 ? 'Bearish CE' : ceZ < -0.5 ? 'Bullish CE' : 'Neutral';
+          document.getElementById('divPEZ').textContent = peZ.toFixed(2);
+          document.getElementById('divPEZ').style.color = peZ > 0 ? 'var(--red)' : 'var(--green)';
+          document.getElementById('divPEDir').textContent = peZ > 0.5 ? 'Bearish PE' : peZ < -0.5 ? 'Bullish PE' : 'Neutral';
+          const divScore = Math.abs(ceZ - peZ).toFixed(2);
+          document.getElementById('divScore').textContent = divScore;
+          const isDiverging = (ceZ > 0.5 && peZ < -0.5) || (ceZ < -0.5 && peZ > 0.5);
+          const isAligned = (ceZ > 0.5 && peZ > 0.5) || (ceZ < -0.5 && peZ < -0.5);
+          if (isDiverging) {
+            box.className = 'div-alert diverge';
+            const dir = ceZ < 0 ? 'BULLISH' : 'BEARISH';
+            box.textContent = `⚡ DIVERGENCE DETECTED — CE and PE ORS are moving in OPPOSITE directions! CE Z=${ceZ.toFixed(2)}, PE Z=${peZ.toFixed(2)}. Strong ${dir} signal — premium structures are de-anchoring. High-conviction trade setup.`;
+            document.getElementById('divAction').textContent = ceZ < 0 ? 'Action: Strong Buy CE / Square PE' : 'Action: Strong Buy PE / Square CE';
+          } else if (isAligned) {
+            box.className = 'div-alert converge';
+            box.textContent = `✓ ALIGNED — CE and PE ORS moving in SAME direction (Z: CE=${ceZ.toFixed(2)}, PE=${peZ.toFixed(2)}). Sentiment is consistent. Lower-confidence directional trade.`;
+            document.getElementById('divAction').textContent = 'Confirm with price action';
+          } else {
+            box.className = 'div-alert neutral';
+            box.textContent = `◆ NO DIVERGENCE — CE and PE ORS within normal range. Z scores: CE=${ceZ.toFixed(2)}, PE=${peZ.toFixed(2)}. Wait for extreme readings before trading divergence.`;
+            document.getElementById('divAction').textContent = 'No action';
+          }
+          document.getElementById('divScore').style.color = parseFloat(divScore) > 1.5 ? 'var(--purple)' : 'var(--muted)';
+        }
+      } else {
+        box.textContent = 'Load both CE and PE sheet files to enable divergence detection.';
+        box.className = 'div-alert neutral';
+      }
+
+      // ── ADX-STYLE TREND STRENGTH ──
+      const adx = computeADX(vals);
+      const adxColor = adx.adx > 40 ? 'var(--red)' : adx.adx > 25 ? 'var(--yellow)' : 'var(--muted)';
+      document.getElementById('adxValText').textContent = adx.adx.toFixed(0);
+      const arcLen = 157;
+      const arcFill = (adx.adx / 100) * arcLen;
+      document.getElementById('adxArc').style.strokeDashoffset = arcLen - arcFill;
+      document.getElementById('adxArc').style.stroke = adxColor;
+      document.getElementById('adxDMp').textContent = adx.diPlus.toFixed(1);
+      document.getElementById('adxDMm').textContent = adx.diMinus.toFixed(1);
+      document.getElementById('adxDMpBar').style.width = Math.min(adx.diPlus, 100) + '%';
+      document.getElementById('adxDMmBar').style.width = Math.min(adx.diMinus, 100) + '%';
+      const verdict = adx.adx > 40 ? (adx.diPlus > adx.diMinus ? '🔥 STRONG UPTREND' : '🔥 STRONG DOWNTREND')
+        : adx.adx > 25 ? (adx.diPlus > adx.diMinus ? '▲ Trending Up' : '▼ Trending Down')
+          : '◆ Ranging / No Trend';
+      document.getElementById('adxVerdict').textContent = verdict;
+      document.getElementById('adxVerdict').style.color = adxColor;
+      document.getElementById('adxLabelText').textContent = adx.adx > 40 ? 'STRONG' : adx.adx > 25 ? 'TREND' : 'WEAK';
+
+      // ── SESSION HEATMAP ──
+      const zScoresAll = vals.map(v => s.std > 0 ? (v - s.mean) / s.std : 0);
+      const hmWrap = document.getElementById('heatmapWrap');
+      // Build time buckets (every ~30 min)
+      const buckets = {};
+      for (let i = 0; i < times.length; i++) {
+        const [h, m] = times[i].split(':').map(Number);
+        const bucket = `${String(h).padStart(2, '0')}:${m < 30 ? '00' : '30'}`;
+        if (!buckets[bucket]) buckets[bucket] = [];
+        buckets[bucket].push(Math.abs(zScoresAll[i]));
+      }
+      const bKeys = Object.keys(buckets).sort();
+      const maxZ = Math.max(...bKeys.map(k => Math.max(...buckets[k])));
+      let hmHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:3px;">';
+      for (const bk of bKeys) {
+        const avg = buckets[bk].reduce((a, b) => a + b, 0) / buckets[bk].length;
+        const intensity = maxZ > 0 ? avg / maxZ : 0;
+        const r = Math.round(248 * intensity);
+        const g = Math.round(185 * (1 - intensity));
+        const bg = `rgba(${r},${g},73,${0.3 + intensity * 0.6})`;
+        const label = avg > 1.5 ? '🔥' : avg > 0.8 ? '◈' : '·';
+        hmHTML += `<div class="hm-cell" style="background:${bg};padding:5px 2px;flex-direction:column;gap:1px;">
+          <span style="font-size:8px;color:rgba(255,255,255,.7)">${bk}</span>
+          <span style="font-size:11px">${label}</span>
+          <span style="font-size:8px;color:rgba(255,255,255,.8)">${avg.toFixed(1)}σ</span>
+        </div>`;
+      }
+      hmHTML += '</div><div style="font-size:9px;color:var(--muted);margin-top:6px">🔥 High extreme (&gt;1.5σ) · ◈ Moderate (0.8-1.5σ) · · Low (&lt;0.8σ)</div>';
+      hmWrap.innerHTML = hmHTML;
+
+      // ── MULTI-RATIO Z TABLE ──
+      const tbody = document.getElementById('zRankBody');
+      tbody.innerHTML = '';
+      const allRatios = sheet.ratios;
+      const ranked = allRatios.map(r => {
+        const rpairs = sheet.data[r];
+        if (!rpairs || rpairs.length < 3) return null;
+        const rv = rpairs.map(p => p.value);
+        const rs = computeStats(rv);
+        const lastV = rv[rv.length - 1];
+        const z = rs.std > 0 ? (lastV - rs.mean) / rs.std : 0;
+        return { ratio: r, lastV, z, mean: rs.mean, std: rs.std };
+      }).filter(Boolean).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
+
+      ranked.forEach((row, idx) => {
+        const zColor = row.z > 1.5 ? 'var(--red)' : row.z > 0.8 ? 'rgba(248,81,73,.7)'
+          : row.z < -1.5 ? 'var(--green)' : row.z < -0.8 ? 'rgba(63,185,80,.7)' : 'var(--muted)';
+        const sig = row.z > 1.5 ? 'SELL ▼' : row.z > 0.8 ? 'SELL' : row.z < -1.5 ? 'BUY ▲' : row.z < -0.8 ? 'BUY' : Math.abs(row.z) < 0.3 ? 'WAIT' : 'HOLD';
+        const sigCls = row.z > 0.8 ? 'sb-sell' : row.z < -0.8 ? 'sb-buy' : Math.abs(row.z) < 0.3 ? 'sb-wait' : 'sb-neutral';
+        const barW = Math.min(Math.abs(row.z) / 3 * 100, 100);
+        const isActive = row.ratio === state.activeRatio;
+        const tr = document.createElement('tr');
+        if (isActive) tr.style.background = 'rgba(56,139,253,.06)';
+        tr.innerHTML = `
+          <td class="td-muted">${idx + 1}</td>
+          <td style="font-size:10px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap${isActive ? ';color:var(--accent)' : ''}">${row.ratio}</td>
+          <td style="font-weight:bold">${row.lastV.toFixed(3)}</td>
+          <td style="color:${zColor};font-weight:bold">${row.z.toFixed(2)}</td>
+          <td style="width:60px"><div class="zr-bar" style="width:${barW}%;background:${zColor}"></div></td>
+          <td><span class="signal-badge ${sigCls}">${sig}</span></td>
+          <td style="color:${zColor}">${(row.lastV - row.mean >= 0 ? '+' : '') + (row.lastV - row.mean).toFixed(3)}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+  </script>
+</body>
+
+</html>

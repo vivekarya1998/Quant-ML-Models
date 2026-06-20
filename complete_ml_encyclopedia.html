@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Complete ML Model Analysis — All Exchanges, Sectors & Commodities</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+:root{
+  --bg:#080c14;--s1:#0f1623;--s2:#161f30;--s3:#1c2840;
+  --b1:#1f2d45;--b2:#263347;
+  --c1:#38bdf8;--c2:#f97316;--c3:#a78bfa;--c4:#34d399;--c5:#fbbf24;--c6:#fb7185;
+  --tx:#e2e8f0;--m1:#94a3b8;--m2:#64748b;--dim:#334155;
+  --r:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--tx);font-family:'Inter',sans-serif;font-size:14px;line-height:1.6;}
+.topbar{background:linear-gradient(135deg,#0a0f1a 0%,#0f1f35 50%,#0a1520 100%);padding:52px 56px 44px;border-bottom:1px solid var(--b1);position:relative;overflow:hidden;}
+.topbar::after{content:'';position:absolute;top:-120px;right:-120px;width:500px;height:500px;background:radial-gradient(circle,rgba(56,189,248,0.05),transparent 70%);pointer-events:none;}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--c1);margin-bottom:14px;}
+.topbar h1{font-size:clamp(26px,3.5vw,46px);font-weight:800;letter-spacing:-1.5px;line-height:1.08;max-width:800px;}
+.topbar h1 em{font-style:normal;background:linear-gradient(90deg,var(--c1),var(--c3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.topbar p{margin-top:14px;color:var(--m1);max-width:640px;font-size:15px;font-weight:300;}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;}
+.pill{padding:4px 13px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.p1{background:rgba(56,189,248,.1);color:var(--c1);border:1px solid rgba(56,189,248,.2);}
+.p2{background:rgba(249,115,22,.1);color:var(--c2);border:1px solid rgba(249,115,22,.2);}
+.p3{background:rgba(167,139,250,.1);color:var(--c3);border:1px solid rgba(167,139,250,.2);}
+.p4{background:rgba(52,211,153,.1);color:var(--c4);border:1px solid rgba(52,211,153,.2);}
+.p5{background:rgba(251,191,36,.1);color:var(--c5);border:1px solid rgba(251,191,36,.2);}
+.p6{background:rgba(251,113,133,.1);color:var(--c6);border:1px solid rgba(251,113,133,.2);}
+.sidenav{position:fixed;top:0;left:0;width:210px;height:100vh;background:var(--s1);border-right:1px solid var(--b1);overflow-y:auto;z-index:200;padding:20px 0;}
+.sidenav-title{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--m2);padding:0 16px 12px;border-bottom:1px solid var(--b1);margin-bottom:8px;}
+.sidenav a{display:block;padding:6px 16px;font-size:11px;color:var(--m1);text-decoration:none;border-left:2px solid transparent;transition:all .15s;}
+.sidenav a:hover{color:var(--c1);border-left-color:var(--c1);background:rgba(56,189,248,.04);}
+.nav-group{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--m2);padding:10px 16px 4px;margin-top:4px;}
+.main{margin-left:210px;}
+section{padding:48px 52px;border-bottom:1px solid var(--b1);}
+.sec-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:32px;padding-bottom:18px;border-bottom:1px solid var(--b2);}
+.sec-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;margin-top:2px;}
+.ico1{background:rgba(56,189,248,.1);}.ico2{background:rgba(249,115,22,.1);}.ico3{background:rgba(167,139,250,.1);}
+.ico4{background:rgba(52,211,153,.1);}.ico5{background:rgba(251,191,36,.1);}.ico6{background:rgba(251,113,133,.1);}
+.sec-head h2{font-size:22px;font-weight:800;letter-spacing:-.8px;}
+.sec-head .sub{font-size:11px;color:var(--m2);margin-top:4px;font-family:'JetBrains Mono',monospace;}
+.grid{display:grid;gap:14px;}
+.g2{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));}
+.g3{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));}
+.g4{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));}
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:20px;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.card.c1::before{background:linear-gradient(90deg,var(--c1),transparent);}
+.card.c2::before{background:linear-gradient(90deg,var(--c2),transparent);}
+.card.c3::before{background:linear-gradient(90deg,var(--c3),transparent);}
+.card.c4::before{background:linear-gradient(90deg,var(--c4),transparent);}
+.card.c5::before{background:linear-gradient(90deg,var(--c5),transparent);}
+.card.c6::before{background:linear-gradient(90deg,var(--c6),transparent);}
+.card .ey{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;}
+.card h3{font-size:15px;font-weight:700;letter-spacing:-.3px;margin-bottom:9px;}
+.card p{color:var(--m1);font-size:12px;line-height:1.7;}
+.mlist{margin-top:13px;display:flex;flex-direction:column;gap:6px;}
+.mrow{display:flex;align-items:center;gap:7px;padding:6px 10px;background:var(--s2);border-radius:6px;border:1px solid var(--b1);}
+.mnum{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--m2);min-width:18px;}
+.mname{font-weight:600;font-size:12px;flex:1;}
+.badge{padding:2px 7px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap;}
+.bb{background:rgba(52,211,153,.12);color:var(--c4);}
+.bg{background:rgba(56,189,248,.1);color:var(--c1);}
+.ba{background:rgba(239,68,68,.1);color:#ef4444;}
+.bc{background:rgba(251,191,36,.1);color:var(--c5);}
+.chips-block{background:var(--s2);border:1px solid var(--b1);border-radius:6px;padding:10px 12px;margin-top:11px;}
+.chips-title{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--m2);margin-bottom:6px;}
+.chips{display:flex;flex-wrap:wrap;gap:5px;}
+.chip{padding:2px 8px;background:var(--bg);border:1px solid var(--b2);border-radius:20px;font-size:10px;color:var(--tx);}
+.bars{margin-top:13px;}
+.bar-row{margin-bottom:8px;}
+.bar-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;}
+.bar-label span:first-child{color:var(--m1);}
+.bar-label span:last-child{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:10px;}
+.bar-bg{height:5px;background:var(--dim);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;}
+.f1{background:linear-gradient(90deg,var(--c1),rgba(56,189,248,.2));}
+.f2{background:linear-gradient(90deg,var(--c2),rgba(249,115,22,.2));}
+.f3{background:linear-gradient(90deg,var(--c3),rgba(167,139,250,.2));}
+.f4{background:linear-gradient(90deg,var(--c4),rgba(52,211,153,.2));}
+.f5{background:linear-gradient(90deg,var(--c5),rgba(251,191,36,.2));}
+.f6{background:linear-gradient(90deg,var(--c6),rgba(251,113,133,.2));}
+.tbl-wrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--b1);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{padding:9px 12px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--m2);background:var(--s2);border-bottom:1px solid var(--b1);}
+tbody td{padding:10px 12px;border-bottom:1px solid rgba(31,45,69,.4);vertical-align:top;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:rgba(255,255,255,.015);}
+.ta{font-weight:700;color:var(--tx);}
+.tb{color:var(--c4);font-weight:600;}
+.tc{color:var(--m1);font-size:11px;line-height:1.5;}
+.td{color:#ef4444;font-size:11px;}
+.te{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--c5);}
+.callout{background:rgba(56,189,248,.04);border:1px solid rgba(56,189,248,.12);border-radius:8px;padding:13px 17px;margin-top:18px;font-size:12px;color:var(--m1);line-height:1.7;}
+.callout strong{color:var(--c1);}
+.callout-warn{background:rgba(251,191,36,.04);border-color:rgba(251,191,36,.15);}
+.callout-warn strong{color:var(--c5);}
+.callout-green{background:rgba(52,211,153,.04);border-color:rgba(52,211,153,.12);}
+.callout-green strong{color:var(--c4);}
+.fw{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:28px;}
+.fw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:13px;margin-top:20px;}
+.fw-step{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:15px;}
+.fw-num{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;color:var(--dim);line-height:1;margin-bottom:7px;}
+.fw-step h4{font-size:13px;font-weight:700;margin-bottom:5px;}
+.fw-step p{font-size:11px;color:var(--m1);}
+hr{border:none;border-top:1px solid var(--b1);margin:32px 0;}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px;margin-top:18px;}
+.stat{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:13px 15px;text-align:center;}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;line-height:1;margin-bottom:4px;}
+.stat-label{font-size:10px;color:var(--m2);}
+.group-header td{background:rgba(56,189,248,.04)!important;color:var(--c1);font-size:9px;letter-spacing:2px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;font-weight:700;padding:8px 12px!important;}
+.group-header.g2c td{background:rgba(52,211,153,.04)!important;color:var(--c4);}
+.group-header.g3c td{background:rgba(167,139,250,.04)!important;color:var(--c3);}
+.group-header.g4c td{background:rgba(249,115,22,.04)!important;color:var(--c2);}
+.group-header.g5c td{background:rgba(251,113,133,.04)!important;color:var(--c6);}
+.group-header.g6c td{background:rgba(251,191,36,.04)!important;color:var(--c5);}
+footer{text-align:center;padding:26px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--m2);letter-spacing:1px;border-top:1px solid var(--b1);}
+@media(max-width:900px){.sidenav{display:none;}.main{margin-left:0;}section{padding:28px 18px;}.topbar{padding:32px 18px;}.g2,.g3,.g4{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<!-- SIDEBAR -->
+<nav class="sidenav">
+  <div class="sidenav-title">Full Navigation</div>
+  <div class="nav-group">Exchanges — India</div>
+  <a href="#ex-india">🇮🇳 NSE · BSE · MCX · NCDEX</a>
+  <div class="nav-group">Exchanges — USA</div>
+  <a href="#ex-usa">🇺🇸 NYSE · NASDAQ · CME · CBOE</a>
+  <div class="nav-group">Exchanges — Europe</div>
+  <a href="#ex-europe">🇪🇺 LSE · DAX · CAC · FTSE MIB</a>
+  <div class="nav-group">Exchanges — Asia</div>
+  <a href="#ex-asia">🌏 TSE · SSE · HKEX · KRX · SGX</a>
+  <div class="nav-group">Crypto</div>
+  <a href="#ex-crypto">₿ BTC · ETH · Altcoins</a>
+  <div class="nav-group">Indian Sectors</div>
+  <a href="#ind-sectors">🏦 All 18 NSE Sectors</a>
+  <div class="nav-group">Global Sectors</div>
+  <a href="#gl-sectors">🌍 S&amp;P 500 / GICS Sectors</a>
+  <div class="nav-group">Commodities</div>
+  <a href="#com-energy">⚡ Energy Commodities</a>
+  <a href="#com-metals">🥇 Precious &amp; Base Metals</a>
+  <a href="#com-agri">🌾 Agricultural (Global)</a>
+  <a href="#com-india-agri">🌶 India Agri Commodities</a>
+  <div class="nav-group">Other Asset Classes</div>
+  <a href="#forex">💱 Forex — All Pairs</a>
+  <a href="#bonds">📄 Bonds · REITs · G-Secs</a>
+  <div class="nav-group">Summary</div>
+  <a href="#framework">⚙️ Master Framework</a>
+  <a href="#summary-table">📋 Full Summary Table</a>
+</nav>
+
+<div class="main">
+<!-- HEADER -->
+<div class="topbar">
+  <div class="eyebrow">Complete Deep Research Encyclopedia · 2024–2026 · Peer-Reviewed</div>
+  <h1>ML Model Performance<br><em>Complete Encyclopedia</em></h1>
+  <p>Every major exchange, sector, commodity, forex pair, bond market, and asset class — research-backed best model, key features, directional accuracy, and what to avoid. 50+ asset categories covered.</p>
+  <div class="pill-row">
+    <span class="pill p1">20+ Exchanges</span>
+    <span class="pill p3">18 Indian Sectors</span>
+    <span class="pill p4">12 Global Sectors</span>
+    <span class="pill p2">30+ Commodities</span>
+    <span class="pill p5">Forex All Pairs</span>
+    <span class="pill p6">Bonds · REITs · Crypto</span>
+  </div>
+</div>
+
+<!-- ══ SECTION 1: INDIAN EXCHANGES ══ -->
+<section id="ex-india">
+  <div class="sec-head"><div class="sec-icon ico1">🇮🇳</div><div><h2>Indian Exchanges</h2><div class="sub">NSE · BSE · MCX · NCDEX · NSE-IFSC · India INX</div></div></div>
+  <div class="grid g2">
+
+    <div class="card c1">
+      <div class="ey" style="color:var(--c1)">NSE — National Stock Exchange</div>
+      <h3>Nifty 50 · Bank Nifty · Nifty Midcap</h3>
+      <p>India's largest exchange (~$5.8T market cap). Nifty 50 is FII-driven, macro-sensitive with strong intraday volatility around RBI policy, global cues and budget events. IGA-SVR reduced MAPE by 19.87% vs LSTM across Nifty and 4 global indices (2021–2024 study).</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">TFT (Temporal Fusion Transformer)</span><span class="badge bb">NIFTY 50 BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">XGBoost + Macro Lag Features</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">Stacking Ensemble (RF+XGB+LSTM)</span><span class="badge bg">ROBUST</span></div>
+        <div class="mrow"><span class="mnum">04</span><span class="mname">IGA-SVR (long-term daily price)</span><span class="badge bg">LONG TERM</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">ARIMA / Pure Linear Models</span><span class="badge ba">AVOID</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Critical Features</div>
+        <div class="chips"><span class="chip">India VIX</span><span class="chip">FII/DII Net Flows</span><span class="chip">USD/INR</span><span class="chip">SGX Nifty Futures</span><span class="chip">RBI Repo Rate</span><span class="chip">Adv-Decline Ratio</span><span class="chip">US 10Y Yield</span><span class="chip">Crude Oil Lag</span></div>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><div class="bar-label"><span>Nifty 50 Directional Acc.</span><span style="color:var(--c1)">60–65%</span></div><div class="bar-bg"><div class="bar-fill f1" style="width:65%"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>Bank Nifty Directional Acc.</span><span style="color:var(--c1)">57–62%</span></div><div class="bar-bg"><div class="bar-fill f1" style="width:60%"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>Nifty Midcap Acc.</span><span style="color:var(--c1)">52–57%</span></div><div class="bar-bg"><div class="bar-fill f1" style="width:55%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card c3">
+      <div class="ey" style="color:var(--c3)">BSE — Bombay Stock Exchange</div>
+      <h3>Sensex · BSE 500 · BSE SmallCap</h3>
+      <p>World's oldest exchange in Asia. Stacking + blending ensemble models achieved 85.7–100% accuracy on BSE historical data. BSE SME segment has unique retail-driven momentum patterns distinct from Nifty. Unique monsoon-CPI sensitivity not captured by global index models.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">Stacking Ensemble (Blend)</span><span class="badge bb">85.7–100% ACCURACY</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">XGBoost + Random Forest</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">LSTM (trend continuation)</span><span class="badge bg">GOOD</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">Linear Regression / ARIMA</span><span class="badge ba">AVOID</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">BSE-Specific Features</div>
+        <div class="chips"><span class="chip">Sensex P/E Ratio</span><span class="chip">Bond Yield Spread</span><span class="chip">Monsoon Index</span><span class="chip">CPI Inflation</span><span class="chip">BSE SME Activity</span><span class="chip">Global Risk-Off Signals</span></div>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><div class="bar-label"><span>Sensex Directional Acc.</span><span style="color:var(--c3)">58–63%</span></div><div class="bar-bg"><div class="bar-fill f3" style="width:62%"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>BSE SmallCap Acc.</span><span style="color:var(--c3)">51–55%</span></div><div class="bar-bg"><div class="bar-fill f3" style="width:53%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card c2">
+      <div class="ey" style="color:var(--c2)">MCX — Multi Commodity Exchange</div>
+      <h3>Gold · Silver · Crude · Nat Gas · Base Metals</h3>
+      <p>India's premier commodity derivatives exchange. Prices = global benchmark (COMEX/NYMEX) converted via USD/INR. Very high intraday volatility. Bidirectional deep learning models (TCN-BiLSTM, BiGRU) significantly outperform classical ARIMA/VAR approaches.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">TCN-BiLSTM / TCN-BiGRU Hybrid</span><span class="badge bb">ALL MCX METALS BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">Prophet + GARCH</span><span class="badge bg">SEASONAL METALS</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">XGBoost + Global Price Lags</span><span class="badge bg">PRACTICAL</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">ARIMA / VAR / ARDL</span><span class="badge ba">AVOID</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">MCX Critical Features</div>
+        <div class="chips"><span class="chip">USD/INR Rate</span><span class="chip">COMEX Gold/Silver</span><span class="chip">NYMEX Crude Lag</span><span class="chip">India VIX</span><span class="chip">LME Base Metal Prices</span><span class="chip">DXY Index</span></div>
+      </div>
+    </div>
+
+    <div class="card c4">
+      <div class="ey" style="color:var(--c4)">NCDEX — National Commodity & Derivatives Exchange</div>
+      <h3>Chana · Soya · Mustard · Turmeric · Jeera · Cotton · Guar</h3>
+      <p>India's agri commodity futures exchange. Mandi arrival data (AGMARKNET) is the strongest predictor. Government export bans create regime shifts no model can pre-empt — use policy calendars as binary features. Deep learning outperforms classical models across 23 commodities and 165 markets (2010–2024 study).</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">Prophet + Policy Event Flags</span><span class="badge bb">BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">SARIMAX (Seasonal + Exogenous)</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">XGBoost + AGMARKNET Data</span><span class="badge bg">ROBUST</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">Any model without policy binary features</span><span class="badge ba">INCOMPLETE</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">NCDEX Critical Features</div>
+        <div class="chips"><span class="chip">Monsoon Rainfall (IMD)</span><span class="chip">Mandi Arrivals</span><span class="chip">MSP Changes</span><span class="chip">Export Duty Binary</span><span class="chip">Kharif/Rabi Dummy</span><span class="chip">NCDEX Open Interest</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout"><strong>India Market Research Edge:</strong> IGA-SVR (Improved Genetic Algorithm Optimised SVR) reduced MAPE by 19.87% vs LSTM and 50.03% vs baseline SVR across Nifty50, DJIA, DAX, Nikkei, and SSE in long-term daily forecasting (2021–2024). For short-term direction, XGBoost with FII flow data remains the fastest and most actionable signal on NSE.</div>
+</section>
+
+<!-- ══ SECTION 2: US EXCHANGES ══ -->
+<section id="ex-usa">
+  <div class="sec-head"><div class="sec-icon ico4">🇺🇸</div><div><h2>US Exchanges</h2><div class="sub">NYSE · NASDAQ · CME Group · NYMEX · CBOE · AMEX</div></div></div>
+  <div class="grid g2">
+
+    <div class="card c4">
+      <div class="ey" style="color:var(--c4)">NYSE — New York Stock Exchange</div>
+      <h3>S&P 500 · DJIA · NYSE Composite</h3>
+      <p>World's largest exchange (~$22T). Dominated by large-cap value, financials, industrials. ANN achieved 83.43% average accuracy across G7 indices with NYSE and FTSE 100 best-predicted. MEME-AO-LSTM achieves R²=0.992 on S&P 500 and generalizes across Nikkei, FTSE, DAX, SSE, KOSPI simultaneously.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">Transformer (Decoder-Only)</span><span class="badge bb">S&P 500 MULTI-HORIZON</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">ANN / MLP (index direction)</span><span class="badge bg">83%+ ACCURACY</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">MEME-AO-LSTM (R²=0.992)</span><span class="badge bg">PRICE LEVEL</span></div>
+        <div class="mrow"><span class="mnum">04</span><span class="mname">RF-LSTM Hybrid (25yr data)</span><span class="badge bg">LONG TERM</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">VAR / ARIMA / ARDL</span><span class="badge ba">AVOID</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Key Features</div>
+        <div class="chips"><span class="chip">Fed Funds Rate</span><span class="chip">CPI / PCE</span><span class="chip">ISM PMI</span><span class="chip">10Y Treasury Yield</span><span class="chip">VIX</span><span class="chip">Earnings Surprise</span><span class="chip">Options Skew</span></div>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><div class="bar-label"><span>S&P 500 Directional (Transformer)</span><span style="color:var(--c4)">61–67%</span></div><div class="bar-bg"><div class="bar-fill f4" style="width:65%"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>NYSE Direction (ANN study)</span><span style="color:var(--c4)">~83%</span></div><div class="bar-bg"><div class="bar-fill f4" style="width:83%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card c5">
+      <div class="ey" style="color:var(--c5)">NASDAQ</div>
+      <h3>Nasdaq-100 · QQQ · Tech Megacaps</h3>
+      <p>Tech/growth-dominated. Sentiment-driven momentum cycles, high beta to rate decisions. XGBoost achieves 71% directional accuracy vs LSTM's 62–67% on individual tech stocks (Microsoft study). LSTM consistently outperforms CNN and RNN on 25 years of S&P/Nasdaq sector ETF data.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">XGBoost (1–5 day direction)</span><span class="badge bb">SHORT TERM 71%</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">Transformer (multi-horizon)</span><span class="badge bb">LONG TERM BEST</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">LSTM (sequential patterns)</span><span class="badge bg">CONSISTENT</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">ARIMA / Classical Time Series</span><span class="badge ba">AVOID</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Nasdaq Critical Features</div>
+        <div class="chips"><span class="chip">Fed Rate Decisions</span><span class="chip">QQQ Options Flow</span><span class="chip">Earnings Surprise %</span><span class="chip">Sentiment NLP</span><span class="chip">Nasdaq A/D Line</span><span class="chip">Mag-7 Weight Shift</span></div>
+      </div>
+    </div>
+
+    <div class="card c2">
+      <div class="ey" style="color:var(--c2)">CME Group / NYMEX</div>
+      <h3>Crude Oil · Nat Gas · Grains · Metals Futures</h3>
+      <p>World's largest futures exchange. FTDNN conclusively outperforms AR(1), VAR(1), and Random Walk for crude futures at ALL maturities (1–24 months) — statistically confirmed via Model Confidence Set testing. TCN-XGBoost best for agri futures (MAPE 5.3%). GARCH essential overlay for all CME products.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">FTDNN (crude futures — all maturities)</span><span class="badge bb">CRUDE #1</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">TCN-XGBoost (agri futures)</span><span class="badge bb">AGRI #1</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">BiGRU (metals spot prices)</span><span class="badge bg">METALS</span></div>
+        <div class="mrow"><span class="mnum">04</span><span class="mname">GARCH (volatility overlay — mandatory)</span><span class="badge bg">ALL PRODUCTS</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">VAR / ARDL</span><span class="badge ba">DEFINITIVELY WORSE</span></div>
+      </div>
+    </div>
+
+    <div class="card c6">
+      <div class="ey" style="color:var(--c6)">CBOE — Options & Volatility Markets</div>
+      <h3>VIX · Options Pricing · Volatility Surface</h3>
+      <p>Volatility prediction is a distinct sub-problem. Transformer outperforms LSTM, CNN, and XGBoost on stock volatility (MSE 0.8624 vs LSTM's 0.8801). GARCH-X with exogenous macro variables remains the industry foundation. Neural-GARCH hybrids are the cutting edge for realized volatility forecasting.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">Transformer (volatility surface)</span><span class="badge bb">BEST MSE</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">GARCH-X / Neural-GARCH Hybrid</span><span class="badge bg">INDUSTRY STANDARD</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">XGBoost (volatility regime transitions)</span><span class="badge bg">REGIME</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SECTION 3: EUROPEAN EXCHANGES ══ -->
+<section id="ex-europe">
+  <div class="sec-head"><div class="sec-icon ico3">🇪🇺</div><div><h2>European Exchanges</h2><div class="sub">LSE (FTSE) · Deutsche Börse (DAX) · Euronext (CAC40) · Borsa Italiana (FTSE MIB) · TSX (Canada)</div></div></div>
+  <div class="grid g2">
+
+    <div class="card c1">
+      <div class="ey" style="color:var(--c1)">LSE — London Stock Exchange (FTSE 100)</div>
+      <h3>Highest ML Accuracy in All G7 Index Studies</h3>
+      <p>ANN achieved 93.48% directional accuracy on FTSE 100 — the single highest prediction accuracy in the entire G7 cross-index study. FTSE 100 is commodity-heavy (miners, energy, pharma) which makes it structurally more linearly predictable than tech-heavy US indices. Brexit-era regime breaks are major historical anomalies.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">ANN (Artificial Neural Network)</span><span class="badge bb">93.48% — HIGHEST G7</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">XGBoost + Macro Features</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">LSTM (long-term daily price)</span><span class="badge bg">PRICE LEVEL</span></div>
+        <div class="mrow"><span class="mnum">04</span><span class="mname">Logistic Regression (fast direction signal)</span><span class="badge bc">INTERPRETABLE</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">FTSE 100 Critical Features</div>
+        <div class="chips"><span class="chip">Bank of England Rate</span><span class="chip">GBP/USD</span><span class="chip">Oil Price (sector weight)</span><span class="chip">UK CPI</span><span class="chip">Mining Stock Composites</span><span class="chip">EU PMI</span></div>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><div class="bar-label"><span>FTSE 100 Directional Acc. (ANN)</span><span style="color:var(--c1)">93.48%</span></div><div class="bar-bg"><div class="bar-fill f1" style="width:93%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card c4">
+      <div class="ey" style="color:var(--c4)">Deutsche Börse — DAX 40</div>
+      <h3>ANN / IGA-SVR</h3>
+      <p>Export-driven economy: DAX is highly correlated with EUR/USD, Chinese PMI, and auto sector sentiment. ANN performs best for directional movement (G7 study). IGA-SVR outperforms LSTM for long-term daily forecasting on DAX with 19.87% lower MAPE in 2021–2024 benchmarks.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">ANN (directional movement)</span><span class="badge bb">BEST DIRECTION</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">IGA-SVR (long-term daily price)</span><span class="badge bg">LONG TERM</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">XGBoost + EUR/USD lag</span><span class="badge bg">PRACTICAL</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">DAX Key Features</div>
+        <div class="chips"><span class="chip">EUR/USD</span><span class="chip">China PMI (export demand)</span><span class="chip">ECB Rate Decision</span><span class="chip">IFO Business Climate</span><span class="chip">Auto Sector News</span><span class="chip">Energy Costs</span></div>
+      </div>
+    </div>
+
+    <div class="card c3">
+      <div class="ey" style="color:var(--c3)">Euronext — CAC 40 (France) · AEX (Netherlands)</div>
+      <h3>Logistic Regression Surprisingly Optimal</h3>
+      <p>CAC 40 unique finding: Logistic Regression outperforms complex ML models for directional movement — CAC's smoother, more macro-linear behavior vs tech-heavy exchanges rewards simpler models. ANN and SVM both achieve >70% accuracy. Luxury goods (LVMH, Hermès) and energy dominate sector weight.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">Logistic Regression (CAC direction)</span><span class="badge bb">SURPRISINGLY BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">ANN / SVM (>70% accuracy)</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">XGBoost</span><span class="badge bg">ROBUST</span></div>
+      </div>
+    </div>
+
+    <div class="card c5">
+      <div class="ey" style="color:var(--c5)">FTSE MIB (Italy) · TSX (Canada)</div>
+      <h3>ANN (Italy) · Logistic Regression (Canada)</h3>
+      <p>FTSE MIB: ANN is best per G7 cross-index study. Italy's banking-heavy index (UniCredit, Intesa) has strong ECB sensitivity. TSX Canada: resource-heavy (energy, mining, financials) — Logistic Regression and Random Forest perform best. Crude oil and gold prices are the primary exogenous features for TSX.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">ANN (FTSE MIB direction)</span><span class="badge bb">ITALY BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">Logistic Regression (TSX direction)</span><span class="badge bb">CANADA BEST</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">Random Forest (TSX regime)</span><span class="badge bg">STRONG</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">TSX Key Features</div>
+        <div class="chips"><span class="chip">WTI Crude Price</span><span class="chip">Gold Price</span><span class="chip">CAD/USD</span><span class="chip">Bank of Canada Rate</span><span class="chip">Mining Output</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout callout-warn"><strong>European ML Insight:</strong> A cross-G7 study confirmed ANN and Logistic Regression outperform complex models on FTSE 100, DAX, CAC 40, and FTSE MIB. European indices — being more macro-linear and commodity-heavy versus tech-heavy US exchanges — don't always reward model complexity. FTSE 100 at 93.48% ANN accuracy is the standout in global index prediction literature.</div>
+</section>
+
+<!-- ══ SECTION 4: ASIAN EXCHANGES ══ -->
+<section id="ex-asia">
+  <div class="sec-head"><div class="sec-icon ico2">🌏</div><div><h2>Asian Exchanges</h2><div class="sub">TSE/JPX (Nikkei) · SSE/SZSE (China) · HKEX · KRX (Korea) · SGX · ASX (Australia)</div></div></div>
+  <div class="grid g2">
+
+    <div class="card c5">
+      <div class="ey" style="color:var(--c5)">TSE — Tokyo Stock Exchange (Nikkei 225)</div>
+      <h3>BiLSTM / IGA-SVR</h3>
+      <p>BoJ Yield Curve Control (YCC) regime changes create major structural prediction breaks. JPY/USD is the single biggest exogenous factor. BiLSTM achieved better accuracy than LSTM, GRU, CNN on Nikkei in long-term multi-horizon benchmarks. IGA-SVR reduces MAPE by 19.87% vs LSTM and runs 20x faster — crucial for production systems.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">BiLSTM (Nikkei long-term)</span><span class="badge bb">BEST LONG TERM</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">IGA-SVR (efficient + accurate)</span><span class="badge bg">20x FASTER THAN LSTM</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">Logistic Regression (direction)</span><span class="badge bg">INTERPRETABLE</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">ARIMA (non-stationary under YCC breaks)</span><span class="badge ba">AVOID</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Nikkei Key Features</div>
+        <div class="chips"><span class="chip">USD/JPY Rate</span><span class="chip">BoJ Policy (YCC)</span><span class="chip">Tokyo CPI</span><span class="chip">Auto Export Data</span><span class="chip">10Y JGB Yield</span><span class="chip">US Markets Lag</span></div>
+      </div>
+    </div>
+
+    <div class="card c6">
+      <div class="ey" style="color:var(--c6)">SSE/SZSE — Shanghai & Shenzhen (China)</div>
+      <h3>ARIMA-GRU Hybrid / GRU</h3>
+      <p>GRU outperforms LSTM specifically on Shanghai SSE Composite — a unique finding vs global patterns. State-driven market: PBOC and CSRC policy announcements create sharp discontinuities. ARIMA-GRU hybrid bridges linear trend capture + nonlinear dependency modeling for opening price spread. Policy risk is the dominant unmodellable variable.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">ARIMA-GRU Hybrid</span><span class="badge bb">SSE OPENING SPREAD</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">GRU (outperforms LSTM on SSE)</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">IGA-SVR (long-term daily)</span><span class="badge bg">EFFICIENT</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">Models without PBOC policy features</span><span class="badge ba">INCOMPLETE</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">China Market Features</div>
+        <div class="chips"><span class="chip">PBOC Rate Decision</span><span class="chip">RMB/USD</span><span class="chip">Caixin PMI</span><span class="chip">Official NBS PMI</span><span class="chip">Property Sector News</span><span class="chip">CSRC Regulatory Binary</span><span class="chip">A50 Futures</span></div>
+      </div>
+    </div>
+
+    <div class="card c2">
+      <div class="ey" style="color:var(--c2)">HKEX — Hong Kong Exchange (Hang Seng)</div>
+      <h3>AGA-LSTM (Adaptive Genetic Algorithm Optimized)</h3>
+      <p>Gateway between China and global capital. HSI sits between US rate sensitivity and China policy risk. AGA-LSTM (adaptive genetic algorithm-optimized LSTM) showed strong simultaneous results across DJIA, S&P 500, Nikkei 225, Hang Seng, CSI 300, and Nifty 50. Political risk premium adds a unique noise layer that standard models cannot quantify.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">AGA-LSTM (genetic-optimised)</span><span class="badge bb">BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">XGBoost + Dual-regime Features</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">BiLSTM</span><span class="badge bg">GOOD</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">HKEX Features</div>
+        <div class="chips"><span class="chip">Hang Seng Tech Index</span><span class="chip">China PMI</span><span class="chip">USD/HKD</span><span class="chip">US Fed Rate</span><span class="chip">China Policy Risk Index</span><span class="chip">H-share vs A-share Gap</span></div>
+      </div>
+    </div>
+
+    <div class="card c1">
+      <div class="ey" style="color:var(--c1)">KRX/KOSPI · SGX (Singapore) · ASX (Australia)</div>
+      <h3>MEME-AO-LSTM · XGBoost · LSTM</h3>
+      <p>KOSPI: Semiconductor-dominated (Samsung, SK Hynix) — strongly correlated with global chip demand cycle and USD/KRW. MEME-AO-LSTM proved generalizable across KOSPI, FTSE, DAX, SSE, Nikkei with R²=0.992. SGX: Use Nifty futures and China PMI as leading indicators. ASX: Mining/resource dominant — iron ore and gold are primary exogenous features (similar to TSX Canada playbook).</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">MEME-AO-LSTM (cross-market generalization)</span><span class="badge bb">KOSPI BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">XGBoost + Sector-Specific Lag</span><span class="badge bg">PRACTICAL ALL</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">LSTM (chip demand cycle)</span><span class="badge bg">KOSPI SPECIFIC</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SECTION 5: CRYPTO ══ -->
+<section id="ex-crypto">
+  <div class="sec-head"><div class="sec-icon ico6">₿</div><div><h2>Cryptocurrency Markets</h2><div class="sub">Bitcoin · Ethereum · Litecoin · Ripple · Altcoins · DeFi Tokens</div></div></div>
+  <div class="grid g2">
+
+    <div class="card c5">
+      <div class="ey" style="color:var(--c5)">Bitcoin (BTC)</div>
+      <h3>Transformer+GRU Hybrid — Statistically Superior</h3>
+      <p>Transformer+GRU hybrid statistically outperforms BiGRU, BiLSTM, RBFN, and GRNN with Wilcoxon signed-rank test (p&lt;0.001, Bonferroni corrected). GRU alone achieves MAPE of 0.035% on BTC — outperforming LSTM. Transformer with RSI + Bollinger Bands + MACD achieves MAPE 1.96% (MAE $506, RMSE $704). Fear and Greed Index is the most powerful non-price feature — critical to include.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">Transformer + GRU Hybrid</span><span class="badge bb">STATISTICALLY BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">GRU (pure price MAPE 0.035%)</span><span class="badge bg">PRICE LEVEL</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">BiLSTM (rapid price change periods)</span><span class="badge bg">VOLATILITY PHASES</span></div>
+        <div class="mrow"><span class="mnum">04</span><span class="mname">TFT + Twitter Sentiment</span><span class="badge bg">MULTI-HORIZON</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">ARIMA / Linear Models</span><span class="badge ba">AVOID</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">BTC Key Features</div>
+        <div class="chips"><span class="chip">Fear &amp; Greed Index</span><span class="chip">Trading Volume</span><span class="chip">RSI (14)</span><span class="chip">Bollinger Bands %B</span><span class="chip">MACD</span><span class="chip">VIX (macro correlation)</span><span class="chip">Gold Price</span><span class="chip">DXY</span><span class="chip">Fed Rate Expectation</span></div>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><div class="bar-label"><span>GRU price prediction MAPE</span><span style="color:var(--c5)">0.035%</span></div><div class="bar-bg"><div class="bar-fill f5" style="width:96%"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>Transformer MAPE (w/ indicators)</span><span style="color:var(--c5)">1.96%</span></div><div class="bar-bg"><div class="bar-fill f5" style="width:88%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card c6">
+      <div class="ey" style="color:var(--c6)">Ethereum (ETH) · Litecoin (LTC) · Ripple (XRP)</div>
+      <h3>GRU / Transformer+GRU / LSTM-GRU Hybrid</h3>
+      <p>GRU outperforms LSTM on ETH (MAPE 0.044%) and LTC (MAPE 0.087%). Transformer+GRU hybrid is statistically best for ETH (Bonferroni p=0.04 vs BiGRU). LSTM-GRU hybrid achieves lowest MSE and RMSE on Bitcoin, Ethereum, and Ripple simultaneously. ETH has unique gas fee dynamics and DeFi TVL as predictors beyond price. Altcoins: BTC correlation dominates all other signals — BTC-lag features add more accuracy than altcoin-specific models.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">Transformer + GRU Hybrid</span><span class="badge bb">ETH STATISTICALLY BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">GRU (ETH MAPE 0.044%)</span><span class="badge bg">PURE PRICE</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">LSTM-GRU Hybrid (lowest MSE/RMSE)</span><span class="badge bg">BTC/ETH/XRP</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">ETH Unique Features</div>
+        <div class="chips"><span class="chip">BTC Price Lag</span><span class="chip">Gas Fees (Gwei)</span><span class="chip">DeFi TVL</span><span class="chip">ETH Staking Rate</span><span class="chip">Fear &amp; Greed Index</span><span class="chip">DEX Volume</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout callout-warn"><strong>Crypto Prediction Reality:</strong> While price-level MAPE numbers look impressive (0.035% for GRU on BTC), directional accuracy for crypto is significantly harder (~55–62% for well-trained models). The Fear &amp; Greed Index is the most powerful non-price feature — outperforming all technical indicators in multi-feature studies. Always separate price-level accuracy from directional accuracy when evaluating crypto models.</div>
+</section>
+
+<!-- ══ SECTION 6: INDIAN SECTORS ══ -->
+<section id="ind-sectors">
+  <div class="sec-head"><div class="sec-icon ico1">🏦</div><div><h2>Indian Sectors — Complete 18-Sector Analysis</h2><div class="sub">NSE Sectoral Indices · Research-Backed · 2005–2024 Data</div></div></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Sector / Key Stocks</th><th>Price Behavior</th><th>Best Model</th><th>Runner-Up</th><th>Avoid</th><th>Dir. Acc.</th><th>Critical Features</th></tr></thead>
+      <tbody>
+        <tr><td class="ta">🏦 Banking (Bank Nifty)<br><small style="color:var(--m2)">ICICI · SBI · HDFC · Kotak · Axis</small></td><td class="tc">Rate-sensitive, RBI policy-driven, sharp earnings gap-ups, FII-flow dominated, credit cycle-heavy</td><td class="tb">XGBoost + Macro Lags</td><td class="tc">LSTM</td><td class="td">ARIMA</td><td class="te">58–63%</td><td class="tc">RBI Repo Rate, Credit Growth %, NPA Ratio, FII Flows, US Yield Spread</td></tr>
+        <tr><td class="ta">🏦 NBFCs / Financial Services<br><small style="color:var(--m2)">Bajaj Finance · Muthoot · HDFC Life · Shriram</small></td><td class="tc">AUM growth-driven, rate-sensitive, retail credit cycle dependent. Less volatile than banks but strong momentum phases</td><td class="tb">XGBoost + Credit Indicators</td><td class="tc">Random Forest</td><td class="td">ARIMA</td><td class="te">57–62%</td><td class="tc">RBI Rate, Household Debt Growth, AUM Growth Rate, Credit Spreads, Auto Loan Data</td></tr>
+        <tr><td class="ta">💻 IT / Technology (Nifty IT)<br><small style="color:var(--m2)">TCS · Infosys · Wipro · HCL · Tech Mahindra</small></td><td class="tc">USD/INR correlated, US BFSI demand driven, quarterly results event-heavy, strong momentum trending phases during deal cycles</td><td class="tb">Transformer + Sentiment NLP</td><td class="tc">XGBoost</td><td class="td">Prophet</td><td class="te">60–66%</td><td class="tc">USD/INR Rate, US IT Spending PMI, Deal Flow NLP News, S&amp;P 500 Lag, EUR/USD</td></tr>
+        <tr><td class="ta">💊 Pharma / Healthcare (Nifty Pharma)<br><small style="color:var(--m2)">Sun Pharma · Dr Reddy · Cipla · Divi's · Aurobindo</small></td><td class="tc">USFDA event-driven binary shocks, mean-reverting between events, low market beta, global API pricing sensitivity</td><td class="tb">LSTM + Event Flags</td><td class="tc">XGBoost</td><td class="td">SARIMA</td><td class="te">56–62%</td><td class="tc">USFDA Calendar Events, API Price Index, USD/INR, Global Pharma Peer Performance</td></tr>
+        <tr><td class="ta">🛒 FMCG (Nifty FMCG)<br><small style="color:var(--m2)">HUL · ITC · Nestle · Britannia · Dabur · Marico</small></td><td class="tc">Defensive, slow-moving, dividend-heavy, very low noise, rural demand sensitive. Most predictable Indian sector confirmed by multiple studies.</td><td class="tb">ANN / Neural Network</td><td class="tc">Random Forest</td><td class="td">ARIMA</td><td class="te">62–68%</td><td class="tc">Rural Wage Growth, Monsoon Impact, CPI Index, Palm Oil Price, Wheat/Sugar Input Costs</td></tr>
+        <tr><td class="ta">🚗 Auto / EV (Nifty Auto)<br><small style="color:var(--m2)">M&amp;M · Tata Motors · Maruti · Bajaj · Hero · TVS</small></td><td class="tc">Cyclical, monsoon-rural income linked, fuel price sensitive. EV transition driving structural re-rating post-2022. M&amp;M LSTM profitability ratio: 1531x mean price.</td><td class="tb">LSTM (sector champion)</td><td class="tc">XGBoost</td><td class="td">Linear Models</td><td class="te">57–63%</td><td class="tc">Monthly Auto Sales (SIAM data), Fuel Prices (ATF/Petrol), Kharif Season, EV Policy News</td></tr>
+        <tr><td class="ta">🏗️ Capital Goods / Infrastructure<br><small style="color:var(--m2)">L&amp;T · Siemens · ABB · BEL · Cummins · Thermax</small></td><td class="tc">Budget capex-driven, long trend cycles (3–5 years), government order book visible, low intraday noise, sector rotation laggard</td><td class="tb">TFT (multi-horizon capex)</td><td class="tc">Prophet + SARIMAX</td><td class="td">High-freq models</td><td class="te">58–64%</td><td class="tc">Union Budget Capex Allocation, Order Inflow Data, Government Spending Rate, IIP Index</td></tr>
+        <tr><td class="ta">🔋 Energy / Power / Oil &amp; Gas<br><small style="color:var(--m2)">Reliance · NTPC · Power Grid · Adani Green · BPCL · ONGC</small></td><td class="tc">Two distinct sub-themes: fossil fuel (crude-linked, policy-regulated) and clean energy (capex + PLI re-rating). Requires separate models per sub-theme.</td><td class="tb">XGBoost + Policy Features</td><td class="tc">LSTM</td><td class="td">ARIMA</td><td class="te">56–61%</td><td class="tc">Crude Oil Price, Petrol/Diesel Price Decision Binary, Renewable Energy Policy, PLI Benefits</td></tr>
+        <tr><td class="ta">⚙️ Metals / Steel / Mining (Nifty Metal)<br><small style="color:var(--m2)">Tata Steel · JSW Steel · Hindalco · SAIL · Vedanta · NMDC</small></td><td class="tc">LME/SHFE global commodity linked, China demand is the dominant driver, supply shock prone (antidumping, coking coal price)</td><td class="tb">TCN-BiLSTM</td><td class="tc">BiGRU</td><td class="td">SARIMA</td><td class="te">56–62%</td><td class="tc">China PMI (Caixin), LME Metal Prices, Coking Coal Cost, USD/INR, Antidumping News Binary</td></tr>
+        <tr><td class="ta">🛍️ Consumer Durables<br><small style="color:var(--m2)">Titan · Havells · Dixon · Voltas · Crompton · Blue Star</small></td><td class="tc">Discretionary premiumization trend, urban income driven. Titan LSTM profitability ratio: 1997x mean price — highest in the entire NSE sector research study.</td><td class="tb">LSTM (deepest profitability)</td><td class="tc">XGBoost</td><td class="td">Short-lookback models</td><td class="te">59–65%</td><td class="tc">Urban CPI, Gold Price (Titan-specific), Housing Activity, Consumer Confidence Index</td></tr>
+        <tr><td class="ta">🏠 Real Estate / REITs<br><small style="color:var(--m2)">DLF · Godrej Props · Sobha · Lodha · Embassy REIT · Mindspace</small></td><td class="tc">Rate-sensitive, inventory cycle, price-affordability linked, multi-year bull/bust cycles with sharp regime shifts</td><td class="tb">HMM + XGBoost (regime-aware)</td><td class="tc">LSTM</td><td class="td">ARIMA / Prophet</td><td class="te">54–59%</td><td class="tc">Home Loan Rates, Housing Inventory Data, New Launch Data, RERA Registrations, Stamp Duty</td></tr>
+        <tr><td class="ta">📡 Telecom<br><small style="color:var(--m2)">Bharti Airtel · Reliance Jio (parent) · Indus Towers</small></td><td class="tc">Oligopoly pricing dynamics, ARPU-driven, debt-heavy balance sheets, tariff hike events cause step-function stock moves</td><td class="tb">XGBoost + Event Flags</td><td class="tc">Random Forest</td><td class="td">Pure price models</td><td class="te">54–60%</td><td class="tc">ARPU Data, Subscriber Net Adds, Tariff Hike Binary, Spectrum Auction News, 5G Capex</td></tr>
+        <tr><td class="ta">🌾 Agri-Business / Crop Protection<br><small style="color:var(--m2)">Rallis India · UPL · PI Industries · Kaveri Seeds · Dhanuka</small></td><td class="tc">Monsoon-dependent, crop cycle seasonal, government MSP policy driven, global agri commodity linked, kharif/rabi seasonal</td><td class="tb">Prophet + SARIMAX</td><td class="tc">XGBoost</td><td class="td">Non-seasonal models</td><td class="te">55–61%</td><td class="tc">IMD Monsoon Forecast, Global Fertilizer Prices, Kharif Acreage Data, MSP Announcement</td></tr>
+        <tr><td class="ta">🏥 Diagnostics / Hospitals<br><small style="color:var(--m2)">Apollo · Narayana · Metropolis · Dr Lal PathLabs · Thyrocare</small></td><td class="tc">Volume (footfall) and pricing driven. COVID created extreme regime shift. Post-COVID normalization = mean reversion. Defensive characteristics, low market beta.</td><td class="tb">LSTM + Volume Data</td><td class="tc">XGBoost</td><td class="td">ARIMA</td><td class="te">56–61%</td><td class="tc">Patient Volume Data, Diagnostic Test Pricing, Insurance Penetration, Dengue/Flu Season</td></tr>
+        <tr><td class="ta">✈️ Aviation / Hospitality / Tourism<br><small style="color:var(--m2)">IndiGo · SpiceJet · Indian Hotels · EIH · IRCTC</small></td><td class="tc">ATF (Aviation Turbine Fuel) price is the single most critical factor. Strongly cyclical, extremely COVID-shock vulnerable, PLF (passenger load factor) driven</td><td class="tb">XGBoost + Crude Lag</td><td class="tc">Prophet (seasonality)</td><td class="td">LSTM (regime-break prone)</td><td class="te">53–58%</td><td class="tc">ATF Price, Passenger Load Factor, Tourism Arrivals Data, Crude Oil Price, Seasonal Travel</td></tr>
+        <tr><td class="ta">🏦 Insurance<br><small style="color:var(--m2)">LIC · SBI Life · HDFC Life · ICICI Prudential Life</small></td><td class="tc">AUM growth and new business premium (NBP) driven. Interest rate sensitive (bond portfolio mark-to-market). Relatively low volatility, slow-moving stock</td><td class="tb">Random Forest</td><td class="tc">XGBoost</td><td class="td">High-freq models</td><td class="te">56–61%</td><td class="tc">Nifty Performance (equity AUM), Bond Yield, New Business Premium, VNB Margin Growth</td></tr>
+        <tr><td class="ta">⚡ Utilities / Power Generation<br><small style="color:var(--m2)">Power Grid · NTPC · Tata Power · Torrent Power · CESC</small></td><td class="tc">Regulated tariff, stable dividend yield, bond-like characteristics. Renewable energy capex creating growth premium above regulated utility valuation</td><td class="tb">Prophet (tariff cycle)</td><td class="tc">SARIMAX</td><td class="td">Momentum models</td><td class="te">55–60%</td><td class="tc">Tariff Revision Binary, Coal Cost, Renewable Capacity Addition Data, Government Capex</td></tr>
+        <tr><td class="ta">🧱 Cement<br><small style="color:var(--m2)">UltraTech · Shree Cement · ACC · Ambuja · Dalmia · JK</small></td><td class="tc">Infrastructure demand-driven, capacity utilization cyclical, fuel cost (coal/pet coke) sensitive, regional pricing power, housing market linked</td><td class="tb">XGBoost + Construction Data</td><td class="tc">LSTM</td><td class="td">ARIMA</td><td class="te">56–61%</td><td class="tc">Housing Starts, Infrastructure Budget, Coal/Pet Coke Price, Real Estate Activity, IIP</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout callout-green"><strong>NSE Sector Research Finding (2005–2024):</strong> LSTM-based models achieved the highest profitability ratios for Consumer Durables (Titan: 1997x), Auto (Tata Motors: 1815x, M&amp;M: 1531x), and Pharma (Divi's Labs: 1440x). FMCG consistently shows the highest directional prediction accuracy (~62–68%) due to low noise and stable fundamentals. Random Forest achieved R²=0.998, MAE=0.765 for sectoral volatility across 11 Indian sectors — outperforming all other models.</div>
+</section>
+
+<!-- ══ SECTION 7: GLOBAL SECTORS ══ -->
+<section id="gl-sectors">
+  <div class="sec-head"><div class="sec-icon ico4">🌍</div><div><h2>Global Sector Analysis (S&P 500 / GICS Classification)</h2><div class="sub">11 GICS Sectors · ETF-Level Prediction · Research-Backed</div></div></div>
+  <div class="grid g3">
+    <div class="card c4"><div class="ey" style="color:var(--c4)">Technology (XLK)</div><h3>Transformer + NLP Sentiment</h3><p>Long-range rate cycle dependencies, AI hype cycles, earnings surprise-driven. XGBoost wins short-term direction (71% accuracy on tech stocks). Transformer outperforms for multi-horizon. Mag-7 concentration creates regime-specific model training requirement post-2020.</p>
+      <div class="bars" style="margin-top:11px"><div class="bar-row"><div class="bar-label"><span>Short-term dir. (XGBoost)</span><span style="color:var(--c4)">71%</span></div><div class="bar-bg"><div class="bar-fill f4" style="width:71%"></div></div></div></div>
+    </div>
+    <div class="card c1"><div class="ey" style="color:var(--c1)">Financials (XLF)</div><h3>RF-LSTM Hybrid</h3><p>Yield curve shape is the dominant predictor. 2s10 spread inversion signals sector stress accurately. LSTM consistently outperforms CNN and RNN across 25 years of financial sector ETF data. Shallow NN (1 hidden layer) outperforms deep for REIT sub-sector.</p></div>
+    <div class="card c3"><div class="ey" style="color:var(--c3)">Healthcare (XLV)</div><h3>XGBoost + Event Flags</h3><p>FDA binary approval events, patent cliffs, M&amp;A rumors. Event calendar as binary feature is the single biggest accuracy driver. BiGRU for drug pipeline cycle detection. NLP on FDA press releases adds measurable edge over pure-price models.</p></div>
+    <div class="card c2"><div class="ey" style="color:var(--c2)">Energy (XLE)</div><h3>GARCH + FTDNN</h3><p>OPEC event-driven, crude price-linked, capex cycle structural. FTDNN is decisively best for crude term structure across ALL maturities. GARCH mandatory for position sizing given extreme volatility clustering in energy sector.</p></div>
+    <div class="card c5"><div class="ey" style="color:var(--c5)">Consumer Staples (XLP)</div><h3>ANN / Shallow Neural Net</h3><p>Defensive sector with highest inherent predictability globally. Smooth price series. ANN / Neural Networks outperform econometric models for FMCG/staples globally. Shallow architecture (1 hidden layer) is best — similar to REIT finding. Low noise means less complexity needed.</p></div>
+    <div class="card c4"><div class="ey" style="color:var(--c4)">Industrials (XLI)</div><h3>TFT (multi-horizon)</h3><p>Long capex cycles, PMI-correlated, government spending driven. TFT's multi-horizon output handles slow structural industrial trends better than single-step models. ISM Manufacturing PMI is the top exogenous feature.</p></div>
+    <div class="card c1"><div class="ey" style="color:var(--c1)">Materials (XLB)</div><h3>TCN-BiLSTM + China PMI</h3><p>Copper price dominates as the economic bellwether ("Doctor Copper"). China PMI (Caixin) is the #1 exogenous feature globally. Supply shocks (mine closures, smelter curtailments) create unforecastable binary events — manage with GARCH risk overlay on top of directional model.</p></div>
+    <div class="card c6"><div class="ey" style="color:var(--c6)">Consumer Discretionary (XLY)</div><h3>XGBoost + Sentiment NLP</h3><p>Retail sales data, consumer confidence index, and personal savings rate are the top predictors. Amazon and Tesla dominate sector weight — track separately. Sentiment NLP on retail earnings calls and foot traffic data adds significant directional accuracy.</p></div>
+    <div class="card c3"><div class="ey" style="color:var(--c3)">Real Estate / REITs (XLRE)</div><h3>Shallow Neural Net (1 hidden layer)</h3><p>REITs are MORE predictable than equities — 2025 Wiley study confirms positive out-of-sample R² for all ML models. Best: Neural Net (1 layer, R²-OOS=5.01%), Extremely Randomized Trees (4.52%), Random Forest (2.71%). XGBoost identifies EP ratio and income return as top predictors.</p></div>
+    <div class="card c5"><div class="ey" style="color:var(--c5)">Utilities (XLU)</div><h3>SARIMAX / Prophet</h3><p>Regulated rate of return, bond-like behavior. 10Y Treasury yield is the primary driver — mechanically inverse. Prophet captures the seasonal power demand curve. ARIMA even works here better than for most other sectors due to high linearity and low noise.</p></div>
+    <div class="card c2"><div class="ey" style="color:var(--c2)">Communication Services (XLC)</div><h3>Transformer + Sentiment NLP</h3><p>Meta, Alphabet, Netflix dominate weight. Ad revenue cycle (macro-sensitive) and streaming subscriber data drive price. Earnings surprise on revenue growth is the primary near-term catalyst. LLM-based news sentiment significantly improves Transformer performance on this sector vs traditional models.</p></div>
+    <div class="card c6"><div class="ey" style="color:var(--c6)">Semiconductors (SOXX)</div><h3>LSTM + Supply Chain Data</h3><p>The most globally interconnected sector. Taiwan (TSMC), South Korea (Samsung), Netherlands (ASML) dominate supply chain. Inventory cycle (chip shortage → glut) creates 18–24 month structural price waves. Book-to-Bill ratio is the leading indicator. Taiwan Strait geopolitical risk is unmodellable tail risk.</p></div>
+  </div>
+</section>
+
+<!-- ══ SECTION 8: ENERGY COMMODITIES ══ -->
+<section id="com-energy">
+  <div class="sec-head"><div class="sec-icon ico2">⚡</div><div><h2>Energy Commodities — Complete</h2><div class="sub">Crude Oil · Natural Gas · Coal · Refined Products · Renewable Energy Credits</div></div></div>
+  <div class="grid g2">
+
+    <div class="card c2">
+      <div class="ey" style="color:var(--c2)">Crude Oil — WTI &amp; Brent (NYMEX · ICE)</div>
+      <h3>FTDNN + GARCH: The Statistically Decisive Pair</h3>
+      <p>FTDNN is the only model in the Model Confidence Set for crude maturities up to 630 days — it conclusively outperforms AR(1), VAR(1), and Random Walk at both 1-month and 3-month ahead horizons (statistically confirmed). Classical models fail due to non-stationarity, volatility clustering, and geopolitical shocks. GARCH is mandatory as a volatility overlay for position sizing.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">FTDNN (futures term structure — all maturities)</span><span class="badge bb">STATISTICALLY #1</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">TCN-BiLSTM (spot price)</span><span class="badge bg">SPOT BEST</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">CNN (1–8 day trend direction)</span><span class="badge bg">DIRECTION</span></div>
+        <div class="mrow"><span class="mnum">04</span><span class="mname">GARCH / GARCH-X (volatility — mandatory)</span><span class="badge bg">RISK OVERLAY</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">ARIMA · VAR · ARDL</span><span class="badge ba">DEFINITIVELY WORSE</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Critical Features</div>
+        <div class="chips"><span class="chip">EIA Weekly Inventory</span><span class="chip">OPEC+ Production Quota</span><span class="chip">DXY Index</span><span class="chip">Geopolitical Risk Index</span><span class="chip">Refinery Utilization</span><span class="chip">Global Composite PMI</span><span class="chip">Tanker Shipping Rates</span></div>
+      </div>
+      <div class="bars"><div class="bar-row"><div class="bar-label"><span>Directional accuracy (FTDNN)</span><span style="color:var(--c2)">53–59%</span></div><div class="bar-bg"><div class="bar-fill f2" style="width:56%"></div></div></div></div>
+    </div>
+
+    <div class="card c5">
+      <div class="ey" style="color:var(--c5)">Natural Gas (NYMEX Henry Hub · TTF Europe)</div>
+      <h3>SARIMA + GARCH: Seasonality Is the Edge</h3>
+      <p>One of the most volatile commodities globally. Strong seasonal demand cycles (winter heating, summer cooling) provide the primary predictive edge. EIA storage weekly report is the most market-moving event. European TTF gas market decoupled structurally from Henry Hub post-2022 Ukraine conflict — model them as separate assets. Weather forecast (14-day rolling) as live input is critical.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">SARIMA + GARCH (Henry Hub)</span><span class="badge bb">BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">Prophet + Weather Integration</span><span class="badge bg">SEASONAL</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">XGBoost + Storage + HDD/CDD</span><span class="badge bg">PRACTICAL</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">ARIMA (ignores seasonality)</span><span class="badge ba">AVOID</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Natural Gas Features</div>
+        <div class="chips"><span class="chip">EIA Storage Report</span><span class="chip">Heating Degree Days</span><span class="chip">Cooling Degree Days</span><span class="chip">LNG Export Volumes</span><span class="chip">14-Day Weather Forecast</span><span class="chip">Hurricane Season Binary</span></div>
+      </div>
+    </div>
+
+    <div class="card c1">
+      <div class="ey" style="color:var(--c1)">Thermal Coal (ICE · Singapore · India ARA)</div>
+      <h3>XGBoost + China Import Data</h3>
+      <p>China import demand and Indian power sector demand are the two dominant drivers. Coking/Met coal: steel production intensity and inventory. Weather cold snaps in China/India create demand spikes. Supply from Australia, Indonesia, South Africa creates oligopoly supply dynamics. Baltic Dry Index is a leading indicator for seaborne coal.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">XGBoost + Import/Demand Data</span><span class="badge bb">BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">SARIMAX (seasonal demand)</span><span class="badge bg">GOOD</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">GARCH (price volatility overlay)</span><span class="badge bg">RISK</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Coal Features</div>
+        <div class="chips"><span class="chip">China Coal Imports</span><span class="chip">India Power Demand</span><span class="chip">Newcastle Spot Price</span><span class="chip">Baltic Dry Index</span><span class="chip">Australian Export Data</span></div>
+      </div>
+    </div>
+
+    <div class="card c4">
+      <div class="ey" style="color:var(--c4)">Refined Products: Gasoline · Diesel · Jet Fuel</div>
+      <h3>CNN (Trend) + GARCH (Volatility)</h3>
+      <p>Crack spread (refined product minus crude differential) is the primary forecasting variable — models ignoring it dramatically underperform. Seasonal demand (summer driving, winter heating oil) creates predictable annual patterns. CNN outperforms other models for daily spot oil price trend direction over 1–8 day horizons using technical indicators.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">CNN (1–8 day trend direction)</span><span class="badge bb">DIRECTION BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">GARCH (crack spread volatility)</span><span class="badge bg">RISK</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">XGBoost + Inventory Data</span><span class="badge bg">PRACTICAL</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SECTION 9: PRECIOUS & BASE METALS ══ -->
+<section id="com-metals">
+  <div class="sec-head"><div class="sec-icon ico5">🥇</div><div><h2>Metals: Precious &amp; Base — Complete</h2><div class="sub">Gold · Silver · Platinum · Palladium · Copper · Zinc · Aluminium · Nickel · Lead · Tin · Iron Ore</div></div></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Metal</th><th>Price Behavior &amp; Key Dynamics</th><th>Best Model</th><th>Runner-Up</th><th>Avoid</th><th>Dir. Acc.</th><th>Top Features</th></tr></thead>
+      <tbody>
+        <tr><td class="ta">🥇 Gold (XAU · COMEX · MCX)</td><td class="tc">Macro-driven: real yields, DXY, central bank buying. Rose 65% in 2025 — largest gain since 1979. Structural CB demand breaks classic mean-reversion models</td><td class="tb">CNN-LSTM Hybrid / BiGRU</td><td class="tc">ANN-GARCH</td><td class="td">ARIMA</td><td class="te">62–68%</td><td class="tc">US 10Y TIPS (real yield), DXY, Central Bank Purchases, Gold ETF Holdings (GLD), CPI, VIX</td></tr>
+        <tr><td class="ta">🥈 Silver (XAG · COMEX · MCX)</td><td class="tc">Dual demand: industrial (solar panels ~20% demand) + precious metal safe haven. Rose 149% in 2025. Higher beta to gold, more industrial PMI-sensitive. BiGRU outperforms BiLSTM in Foroutan &amp; Lahmiri (2024) cross-commodity study</td><td class="tb">BiGRU</td><td class="tc">TCN-BiGRU</td><td class="td">VAR</td><td class="te">60–66%</td><td class="tc">Gold/Silver Ratio, Solar Panel Demand (GW installed), Industrial PMI, DXY, Silver ETF Holdings</td></tr>
+        <tr><td class="ta">💎 Platinum (XPT · NYMEX)</td><td class="tc">Auto catalyst-driven (ICE vehicles), hydrogen economy demand emerging. South Africa supplies 70%+ — supply concentration risk. Historically traded at gold premium; structural discount since 2015. EV transition is a structural headwind.</td><td class="tb">BiGRU + Auto Sales Data</td><td class="tc">XGBoost</td><td class="td">ARIMA</td><td class="te">57–62%</td><td class="tc">EU Auto Sales (gasoline/hybrid), Hydrogen Fuel Cell Policy News, South Africa Mining Supply, Gold Price Lag</td></tr>
+        <tr><td class="ta">⚗️ Palladium (XPD · NYMEX)</td><td class="tc">Russia supplies 40%+ of global palladium. Gasoline-engine autocatalyst demand. Russian sanctions 2022 caused extreme supply shock. Structurally declining as EVs displace ICE gasoline cars long-term. Very illiquid market — extreme volatility on small news.</td><td class="tb">XGBoost + Geopolitical Flags</td><td class="tc">GARCH (volatility)</td><td class="td">All pure-price models</td><td class="te">53–58%</td><td class="tc">Russia Supply News Binary, Global Auto Sales (Gasoline), Platinum Substitution Rate, Sanctions Event Binary</td></tr>
+        <tr><td class="ta">🔴 Copper (LME · COMEX · MCX)</td><td class="tc">The "Doctor Copper" — leads global economic cycles by 3–6 months. China consumes 55% of global production. EV battery demand (copper-intensive wiring) creating structural demand floor. Bidirectional models capture both supply and demand shocks simultaneously.</td><td class="tb">TCN-BiLSTM</td><td class="tc">XGBoost + China Data</td><td class="td">ARIMA</td><td class="te">57–63%</td><td class="tc">China Caixin PMI, LME Warehouse Stocks, Chile/Peru Production Data, EV Growth Rate, DXY</td></tr>
+        <tr><td class="ta">🔵 Zinc (LME · MCX)</td><td class="tc">Galvanization (steel coating) is the primary demand use. European smelter shutdowns on high energy costs have been key recent supply shocks. China real estate construction cycle is the critical demand driver. LME stock levels are the best leading indicator.</td><td class="tb">BiGRU + Energy Cost Index</td><td class="tc">XGBoost</td><td class="td">SARIMA</td><td class="te">55–60%</td><td class="tc">European Energy Costs, LME Zinc Stocks, China Real Estate Activity, Steel Output Data</td></tr>
+        <tr><td class="ta">⚪ Aluminium (LME · MCX)</td><td class="tc">Energy-intensive to produce — electricity cost IS the primary supply variable (smelting). China produces 60%+ of global aluminium. Packaging, auto lightweighting, aerospace demand. Power cost in smelting regions (China, Middle East, Iceland) drives supply-side price floor.</td><td class="tb">XGBoost + Power Cost</td><td class="tc">BiLSTM</td><td class="td">ARIMA</td><td class="te">55–60%</td><td class="tc">Power/Electricity Cost Index, China Aluminium Production, LME Stocks, Bauxite Availability, DXY</td></tr>
+        <tr><td class="ta">⬛ Nickel (LME · MCX)</td><td class="tc">EV battery demand reshaping the market (nickel sulphate for NCM batteries vs class 1 nickel). Indonesia now dominates supply (60%+ via HPAL processing). 2022 LME short squeeze was the most extreme metal market event in decades — LME halted trading.</td><td class="tb">XGBoost + EV Battery Data</td><td class="tc">GARCH (extreme volatility)</td><td class="td">All single-feature models</td><td class="te">53–58%</td><td class="tc">EV Battery Chemistry Shift (NCM vs LFP), Indonesia Production Data, LME Stocks, Stainless Steel Output</td></tr>
+        <tr><td class="ta">🔩 Lead (LME · MCX)</td><td class="tc">Lead-acid battery demand (automotive starter batteries) dominates. Mature, relatively stable market. China demand and secondary smelting (recycling rate ~60% globally) drive price equilibrium. EV adoption reduces new lead demand gradually.</td><td class="tb">SARIMAX</td><td class="tc">XGBoost</td><td class="td">Complex DL models</td><td class="te">56–61%</td><td class="tc">Auto Production Data, Battery Recycling Rate, China Demand, LME Lead Stocks</td></tr>
+        <tr><td class="ta">🔩 Tin (LME · SHFE)</td><td class="tc">Electronics solder is ~50% of tin demand. Myanmar supply disruption (coup 2021) was a major shock. Smallest LME metal by volume — very susceptible to supply disruptions. Indonesian export permit delays create regular price spikes. Semiconductor production cycle = tin demand cycle.</td><td class="tb">XGBoost + Supply Event Flags</td><td class="tc">GARCH (event volatility)</td><td class="td">All trend-following models</td><td class="te">52–57%</td><td class="tc">Indonesia Export Permits (binary news), Myanmar Supply Binary, Global Electronics Production, LME Stocks</td></tr>
+        <tr><td class="ta">🏗️ Iron Ore (SGX · DCE China · Platts)</td><td class="tc">China steel production is the 90% demand driver. BHP, Rio Tinto, Vale oligopoly controls supply. Purely a China infrastructure and real estate demand story. Pilbara (Australia) port disruptions are the main supply-side shock.</td><td class="tb">TCN-BiLSTM + China Steel</td><td class="tc">XGBoost</td><td class="td">Non-China-aware models</td><td class="te">55–61%</td><td class="tc">China Steel Output (monthly), China Property Starts, China PMI, BHP/Rio Production Reports, Baltic Dry</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══ SECTION 10: GLOBAL AGRI COMMODITIES ══ -->
+<section id="com-agri">
+  <div class="sec-head"><div class="sec-icon ico4">🌾</div><div><h2>Global Agricultural Commodities</h2><div class="sub">Grains · Oilseeds · Softs · Fibers · Dairy · Livestock</div></div></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Commodity</th><th>Key Price Dynamics</th><th>Best Model</th><th>Runner-Up</th><th>Avoid</th><th>MAPE / Acc.</th><th>Top Features</th></tr></thead>
+      <tbody>
+        <tr><td class="ta">🌾 Wheat (CME · CBOT · EURONEXT)</td><td class="tc">Russia-Ukraine geopolitical risk permanently elevated. La Niña/El Niño disrupts Australia, Argentina. US winter wheat condition critical in Q1. Black Sea export corridor is the primary supply chokepoint.</td><td class="tb">TCN-XGBoost</td><td class="tc">VMD-SGMD-LSTM (futures)</td><td class="td">ARIMA (MAPE 8.9%)</td><td class="te">MAPE 5.3%</td><td class="tc">USDA WASDE Report, Black Sea Corridor News, US Plains Rainfall, Russia Export Quota</td></tr>
+        <tr><td class="ta">🌽 Corn / Maize (CME · CBOT)</td><td class="tc">Ethanol demand creates structural crude oil price linkage. US Midwest growing season weather is the primary annual variable. China import decisions increasingly volatile and market-moving.</td><td class="tb">TCN-XGBoost</td><td class="tc">Prophet + USDA Data</td><td class="td">ARIMA</td><td class="te">MAPE ~5–7%</td><td class="tc">USDA Crop Progress Report, Iowa Precipitation Index, Ethanol Crush Margin, China Import Forecast</td></tr>
+        <tr><td class="ta">🍚 Rice (CME · CBOT · Singapore)</td><td class="tc">Asia-dominated market (India, Thailand, Vietnam dominant exporters). India export ban 2023 caused extreme 30%+ price shock. Monsoon in India and Thailand growing seasons are primary supply variables.</td><td class="tb">TCN-XGBoost (RMSE 0.26)</td><td class="tc">SARIMAX</td><td class="td">ARIMA</td><td class="te">MAPE 5.3%</td><td class="tc">India Export Policy Binary, IMD Monsoon Data, Thailand Growing Season, Asian Demand Metrics</td></tr>
+        <tr><td class="ta">🫘 Soybeans (CME · CBOT · DCE)</td><td class="tc">US-China trade war elevated tariff risk permanently. Brazil overtook US as largest exporter (~40% global share). Biodiesel demand linkage to crude oil prices adds energy market correlation.</td><td class="tb">SARIMAX + XGBoost</td><td class="tc">Prophet</td><td class="td">Non-seasonal models</td><td class="te">57–63%</td><td class="tc">USDA S&amp;D Report, Brazil Harvest Progress, China Crush Margin, US-China Tariff News Binary</td></tr>
+        <tr><td class="ta">🫒 Palm Oil (BMD Malaysia · MCX)</td><td class="tc">Indonesia/Malaysia supply duopoly (90% global production). Biodiesel mandate policies are the strongest price driver. El Niño reduces production 2–3 years after onset. Key substitute for soybean, sunflower, and rapeseed oil.</td><td class="tb">Prophet + SARIMAX</td><td class="tc">XGBoost + Weather</td><td class="td">Linear models</td><td class="te">57–62%</td><td class="tc">ENSO Index, Indonesia Biodiesel Mandate (B30/B35), Malaysia Export Data, Soybean Oil Spread</td></tr>
+        <tr><td class="ta">☕ Coffee (ICE · CME)</td><td class="tc">Brazil arabica / Vietnam robusta supply disruption drove 2024–2025 extreme rally (+150%). Weather (frost, drought in Minas Gerais) is the primary annual shock variable. Demand is relatively price-inelastic and stable globally.</td><td class="tb">LSTM + Weather NLP</td><td class="tc">VMD-SGMD-LSTM</td><td class="td">VAR</td><td class="te">55–62%</td><td class="tc">Brazil Rainfall (Minas Gerais region), Vietnam Export Data, ICO Stock Data, BRL/USD Exchange Rate</td></tr>
+        <tr><td class="ta">🍫 Cocoa (ICE · LIFFE)</td><td class="tc">Historically extreme soft commodity volatility. 2024 West Africa drought caused prices to 4x — the most extreme cocoa move in modern history. Ivory Coast/Ghana duopoly (60%+ global supply). Swollen shoot disease is the unforecastable tail risk.</td><td class="tb">LSTM + Weather Features</td><td class="tc">GARCH (extreme vol)</td><td class="td">All mean-reversion models</td><td class="te">53–58%</td><td class="tc">West Africa Rainfall (ITCZ), Ghana/IVC Arrival Data, Global Grinding Data, Disease Report Binary</td></tr>
+        <tr><td class="ta">🍬 Sugar (ICE · BSB Brazil)</td><td class="tc">Brazil dominates — ethanol vs sugar production decision shifts with crude oil price (hydrous ethanol parity). India export policy creates sharp seasonal dislocations. VMD-SGMD-LSTM showed best futures forecasting in sugar studies.</td><td class="tb">VMD-SGMD-LSTM (futures)</td><td class="tc">XGBoost + Crude Oil</td><td class="td">ARIMA</td><td class="te">55–61%</td><td class="tc">Brazil CS Cane Crush Data, Crude Oil Price (ethanol parity), India Export Policy Binary, Thai Production</td></tr>
+        <tr><td class="ta">🌿 Cotton (ICE · MCX)</td><td class="tc">US, India, China, Pakistan supply. Polyester (crude oil-linked) is the main synthetic substitute. Texas (US Cottonbelt) weather during growing season is the critical supply variable. Export competition between India and US is market-moving.</td><td class="tb">LSTM + Weather Features</td><td class="tc">XGBoost</td><td class="td">Non-seasonal models</td><td class="te">55–60%</td><td class="tc">Texas Rainfall/Abandonment Rate, US Cotton Export Sales, Polyester Price (crude link), China Import Data</td></tr>
+        <tr><td class="ta">🐄 Livestock: Cattle · Hogs (CME)</td><td class="tc">US cattle cycle is a 10-year structural cycle (biological breeding lags). Feed cost (corn) is the primary input variable. Disease events (ASF — African Swine Fever) create binary supply shocks for hogs. Weather affects feedlot weight gains.</td><td class="tb">SARIMAX + Feed Cost Data</td><td class="tc">XGBoost</td><td class="td">Non-seasonal pure-price</td><td class="te">55–60%</td><td class="tc">Corn Price (feed cost), Cattle/Hog Inventory Reports, USDA Cold Storage, Disease Outbreak Binary</td></tr>
+        <tr><td class="ta">🥛 Dairy (CME · GDT New Zealand)</td><td class="tc">New Zealand (Fonterra) and European Union are the swing producers. Global Dairy Trade (GDT) auction results are the primary price discovery mechanism. Weather in New Zealand and seasonal milk production cycles dominate.</td><td class="tb">Prophet (seasonal) + XGBoost</td><td class="tc">SARIMA</td><td class="td">ARIMA</td><td class="te">56–61%</td><td class="tc">GDT Auction Results, NZ Milk Production, EU Milk Supply Data, Seasonal Production Cycle</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══ SECTION 11: INDIA AGRI ══ -->
+<section id="com-india-agri">
+  <div class="sec-head"><div class="sec-icon ico4">🌶</div><div><h2>India Agricultural Commodities — Deep Dive</h2><div class="sub">NCDEX · MCX · Spot Markets · AGMARKNET Data · 165 Mandis</div></div></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Commodity</th><th>Key Dynamics</th><th>Best Model</th><th>Runner-Up</th><th>Avoid</th><th>Acc.</th><th>Top India-Specific Features</th></tr></thead>
+      <tbody>
+        <tr><td class="ta">🌶 Jeera / Cumin (NCDEX)</td><td class="tc">India is 80%+ of global supply and demand. Rajasthan and Gujarat growing season dominant. Export demand from Middle East and China highly elastic. No global futures benchmark — purely domestic price discovery at mandis.</td><td class="tb">Prophet + Export Data</td><td class="tc">SARIMAX</td><td class="td">Global models</td><td class="te">57–63%</td><td class="tc">Rajasthan/Gujarat Acreage (Rabi), IMD Rainfall (Jodhpur region), Export Demand Data, Competing Spice Prices</td></tr>
+        <tr><td class="ta">💛 Turmeric (NCDEX)</td><td class="tc">Andhra Pradesh and Telangana dominant (Nizamabad mandi). Export demand growing with health/wellness trend globally. 2-year crop production cycle creates structural price waves. Quality (curcumin content) splits pricing into tiers.</td><td class="tb">SARIMAX + Prophet</td><td class="tc">XGBoost</td><td class="td">ARIMA</td><td class="te">56–62%</td><td class="tc">AP/Telangana Sowing Area, Export Data (global), Curcumin Demand, Competing Crop Price (cotton)</td></tr>
+        <tr><td class="ta">🫘 Chana / Chickpea (NCDEX)</td><td class="tc">Australia is the swing global producer determining India import needs. Government import/export policy and MSP intervention are the primary price drivers. Rabi crop dependent on post-monsoon soil moisture for sowing progress.</td><td class="tb">Prophet + Policy Flags</td><td class="tc">XGBoost + Australia Data</td><td class="td">Models without policy features</td><td class="te">56–61%</td><td class="tc">Australia Crop Estimate (ABARES), Import Duty Change Binary, MSP Announcement, Rabi Sowing Progress</td></tr>
+        <tr><td class="ta">🧅 Onion (NCDEX · Spot)</td><td class="tc">Highest spot price volatility of any commodity in India — can move 300%+ in a season. Monsoon distribution (not just total) matters. Cold storage capacity constrains carry-over. Government price intervention (NAFED procurement, export ban) is unpredictable and extreme.</td><td class="tb">Prophet + AGMARKNET Arrivals</td><td class="tc">XGBoost + Mandi Data</td><td class="td">Non-India-aware models</td><td class="te">55–62%</td><td class="tc">Mandi Daily Arrivals, Kharif/Rabi Acreage (Nashik), Cold Storage Stocks, Export Ban Binary, CPI Vegetable</td></tr>
+        <tr><td class="ta">🍅 Tomato (Spot · India)</td><td class="tc">Perishable — 3-month crop cycle, no futures market. Price volatility exceeds most financial assets (900% moves in 2023). Supply is hyper-local (Kolar, HP, Maharashtra). Cannot be stored — all price movement is real-time demand-supply.</td><td class="tb">XGBoost + Arrival Forecast</td><td class="tc">LSTM (short-cycle)</td><td class="td">All futures-based models</td><td class="te">54–60%</td><td class="tc">Kolar/HP Arrival Estimates, Transport Strike Binary, Weather (hailstorm), Competing Crop Profitability</td></tr>
+        <tr><td class="ta">🥜 Groundnut / Peanut (NCDEX)</td><td class="tc">Kharif crop, Gujarat and Rajasthan dominant. Edible oil price (linked to palm oil) is the key external demand driver. Aflatoxin contamination risks create quality-based price premium/discount.</td><td class="tb">SARIMAX</td><td class="tc">XGBoost</td><td class="td">ARIMA</td><td class="te">55–60%</td><td class="tc">Gujarat Kharif Acreage, Palm Oil Price, Global Peanut Butter Demand, Monsoon Rainfall, Storage Data</td></tr>
+        <tr><td class="ta">🌱 Guar (NCDEX)</td><td class="tc">Unique: US shale oil fracking demand for guar gum (drilling mud additive) drives this Rajasthan kharif crop globally. When WTI crude makes fracking profitable, US rig count rises, guar demand spikes — entirely independent of domestic food demand.</td><td class="tb">XGBoost + US Rig Count</td><td class="tc">Prophet</td><td class="td">Domestic-only models</td><td class="te">56–62%</td><td class="tc">Baker Hughes US Rig Count, WTI Crude (fracking economics), Rajasthan Kharif Rainfall, Sowing Area</td></tr>
+        <tr><td class="ta">🛢️ Mustard / Rapeseed (NCDEX)</td><td class="tc">Rabi crop (winter sowing). India's primary domestic edible oil. MSP announcement is the biggest annual event. Competition from cheaper palm oil imports drives consumer price sensitivity. Key crushing states: Rajasthan, MP, UP.</td><td class="tb">SARIMAX + MSP Data</td><td class="tc">Prophet</td><td class="td">ARIMA</td><td class="te">55–60%</td><td class="tc">MSP Announcement, Rabi Sowing Area, Palm Oil Import Price, Domestic Crushing Data</td></tr>
+        <tr><td class="ta">🌾 Wheat India (NCDEX · Physical)</td><td class="tc">Procurement by FCI sets a price floor. Government buffer stock levels and open market sales (OMSS) are the primary price regulators. Global wheat prices (Ukraine war premium) increasingly influence domestic price but government intervention dampens transmission.</td><td class="tb">Prophet + Government Stock Data</td><td class="tc">XGBoost</td><td class="td">Global wheat models</td><td class="te">55–61%</td><td class="tc">FCI Procurement Data, OMSS Releases Binary, Rabi Sowing Progress, Global Wheat Price Lag, MSP</td></tr>
+        <tr><td class="ta">🍚 Rice India (NCDEX · Spot · FCI)</td><td class="tc">India is the world's largest rice exporter (~40% of global trade). Export ban decisions by the government in 2023 were the most market-moving event globally. Kharif crop (monsoon-dependent). FCI procurement sets the price floor domestically.</td><td class="tb">Prophet + Export Policy Flags</td><td class="tc">SARIMAX</td><td class="td">Non-policy models</td><td class="te">56–62%</td><td class="tc">Export Ban/Duty Binary, IMD Monsoon (June-Sept), FCI Procurement Pace, Kharif Sowing Area, Global Rice Price</td></tr>
+        <tr><td class="ta">🌿 Castor Seed (NCDEX)</td><td class="tc">India is 85%+ of global castor production (Gujarat dominant). Industrial oil — aviation lubricant, bioplastics, cosmetics demand. No substitute commodity. China is the largest export buyer. Saurashtra region rainfall is the key sowing variable.</td><td class="tb">Prophet + China Demand</td><td class="tc">XGBoost</td><td class="td">Global oilseed models</td><td class="te">56–61%</td><td class="tc">Saurashtra Rainfall (Kharif), China Castor Oil Import Data, Castor Acreage Gujarat, Global Biopesticide Demand</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout callout-green"><strong>India Agri Research (AGMARKNET Study · 2010–2024):</strong> Deep learning models outperformed classical ARIMA and regression models across all 23 commodities tested in 165 markets. The single most powerful feature across all India agri commodities was <strong>mandi daily arrival data</strong> — which captures real-time supply at the point of sale. Government policy binary events (export bans, MSP changes, import duty revisions) are the second-most critical feature class — no model trained without them can compete.</div>
+</section>
+
+<!-- ══ SECTION 12: FOREX ══ -->
+<section id="forex">
+  <div class="sec-head"><div class="sec-icon ico3">💱</div><div><h2>Forex Currency Pairs — Complete</h2><div class="sub">Majors · Crosses · EM Currencies · INR Pairs · Commodity FX</div></div></div>
+  <div class="grid g2">
+
+    <div class="card c1">
+      <div class="ey" style="color:var(--c1)">EUR/USD · GBP/USD · USD/JPY (Majors)</div>
+      <h3>ALFA (Attention-LSTM) / GRU-LSTM Hybrid</h3>
+      <p>Attention-based LSTM (ALFA model) consistently outperforms baselines across major pairs and achieves annual return rates comparable to professional traders in backtesting. GRU-LSTM hybrid outperforms each individually on EUR/USD, GBP/USD, USD/CAD, USD/CHF. LSTM with 30 timesteps is best for EUR/GBP (MAPE 0.194%). XGBoost + RF excel at capturing volatility regime autocorrelation with 63–66% directional accuracy.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">ALFA (Attention-LSTM)</span><span class="badge bb">BEST ACROSS PAIRS</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">GRU-LSTM Hybrid</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">CNN1D-LSTM (local patterns)</span><span class="badge bg">GOOD</span></div>
+        <div class="mrow"><span class="mnum">04</span><span class="mname">XGBoost (volatility regime transitions)</span><span class="badge bg">REGIME</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Major FX Key Features</div>
+        <div class="chips"><span class="chip">Interest Rate Differentials</span><span class="chip">CPI (Both Countries)</span><span class="chip">PMI Data</span><span class="chip">Central Bank Tone NLP</span><span class="chip">EMA/MACD/Bollinger</span><span class="chip">Economic Calendar Events</span></div>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><div class="bar-label"><span>EUR/USD direction (LSTM+rules)</span><span style="color:var(--c1)">73.09%</span></div><div class="bar-bg"><div class="bar-fill f1" style="width:73%"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span>EUR/GBP price MAPE (LSTM 30-step)</span><span style="color:var(--c1)">0.194%</span></div><div class="bar-bg"><div class="bar-fill f1" style="width:92%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="card c3">
+      <div class="ey" style="color:var(--c3)">USD/INR · EUR/INR · GBP/INR (INR Pairs)</div>
+      <h3>GRU-LSTM Hybrid / XGBoost + RBI Data</h3>
+      <p>RBI actively intervenes in USD/INR — central bank intervention binary event is the most critical feature. FII equity and debt flows have the strongest daily correlation to USD/INR movements. TSMixer model found most effective for managed float currencies like INR (40-feature RMB/USD study is directly applicable). FLANN/CFLANN models achieve strong 3-month ahead USD/INR prediction.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">GRU-LSTM Hybrid</span><span class="badge bb">BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">XGBoost + RBI Flow Data</span><span class="badge bg">PRACTICAL</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">TSMixer (managed float currency)</span><span class="badge bg">MEDIUM TERM</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">USD/INR Critical Features</div>
+        <div class="chips"><span class="chip">FII Net Equity Flows (daily)</span><span class="chip">FII Debt Flows</span><span class="chip">RBI Intervention Signal</span><span class="chip">India-US Rate Differential</span><span class="chip">Crude Oil Price</span><span class="chip">India Current Account</span><span class="chip">DXY Index</span></div>
+      </div>
+    </div>
+
+    <div class="card c2">
+      <div class="ey" style="color:var(--c2)">AUD/USD · CAD/USD · NZD/USD (Commodity FX)</div>
+      <h3>GRU (30 timesteps) / XGBoost</h3>
+      <p>GRU with 30 timesteps outperforms LSTM, BiLSTM, and RNN for AUD/USD and CAD/CHF (event-driven forex study). Commodity currencies move with commodity prices — iron ore for AUD, crude for CAD, dairy for NZD. Critical overlay: risk-on/risk-off framework — when VIX spikes, all commodity currencies fall regardless of commodity prices.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">GRU (30 timestep window)</span><span class="badge bb">AUD/USD BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">XGBoost + Commodity Lag</span><span class="badge bg">PRACTICAL</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">Random Forest (regime classification)</span><span class="badge bg">REGIME</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Commodity Currency Features</div>
+        <div class="chips"><span class="chip">Iron Ore Price (AUD)</span><span class="chip">WTI Crude Price (CAD)</span><span class="chip">GDT Dairy Auction (NZD)</span><span class="chip">China PMI</span><span class="chip">VIX (risk-off signal)</span><span class="chip">Terms of Trade</span></div>
+      </div>
+    </div>
+
+    <div class="card c5">
+      <div class="ey" style="color:var(--c5)">EM FX: MXN · ZAR · TRY · BRL · CNY</div>
+      <h3>XGBoost / Gradient Boosting — EM Volatility Specialists</h3>
+      <p>EM FX directional study (2018–2023, 8 pairs) shows XGBoost and Gradient Boosting excel at capturing volatility autocorrelation that tree-based methods naturally partition into regimes. MADL (profit-aware Mean Absolute Directional Loss) for Logistic Regression improves EM FX trading returns beyond pure accuracy optimization. TRY (Turkish Lira): political risk premium dominates — no systematic model outperforms consistently. CNY: TSMixer best for managed float (40 macro features study).</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">XGBoost (autocorrelation + regimes)</span><span class="badge bb">EM FX BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">Gradient Boosting</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">Logistic Regression + MADL Loss</span><span class="badge bg">PROFIT-OPTIMIZED</span></div>
+        <div class="mrow"><span class="mnum">04</span><span class="mname">TSMixer (CNY/managed float)</span><span class="badge bg">CHINA BEST</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">Any model for TRY without political risk</span><span class="badge ba">INCOMPLETE</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SECTION 13: BONDS & REITs ══ -->
+<section id="bonds">
+  <div class="sec-head"><div class="sec-icon ico5">📄</div><div><h2>Bonds, Fixed Income &amp; REITs</h2><div class="sub">Treasury Bonds · Corporate Bonds · G-Secs · REITs · Real Estate Returns</div></div></div>
+  <div class="grid g2">
+
+    <div class="card c5">
+      <div class="ey" style="color:var(--c5)">US Treasury Bonds (2Y · 5Y · 10Y · 30Y)</div>
+      <h3>Random Forest / GRU — Shallow Beats Deep</h3>
+      <p>Random Forest achieves lowest MSE/MAE for short-term 10Y Treasury yield prediction (R²=0.5760) — outperforming Linear Regression, Decision Tree, and MLP. GRU gives the best result among ALL RNN variants for Treasury bonds (confirmed separately). Critical finding: Deep learning underperforms shallow models here — bond markets are more linearly macro-driven. 2s10 spread and Fed Funds Rate are the dominant predictors.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">Random Forest (short-term yield)</span><span class="badge bb">R²=0.576 BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">GRU (best RNN variant for bonds)</span><span class="badge bg">RNN WINNER</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">LSTM + Macro Features</span><span class="badge bg">GOOD</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">Deep NNs (3+ layers — over-parameterized)</span><span class="badge ba">SHALLOW BEATS DEEP</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">Treasury Yield Features</div>
+        <div class="chips"><span class="chip">Federal Funds Rate</span><span class="chip">Core CPI</span><span class="chip">Real GDP Growth</span><span class="chip">US Federal Debt Growth</span><span class="chip">3M Treasury Yield</span><span class="chip">5Y Treasury Yield</span><span class="chip">TIPS Breakeven</span></div>
+      </div>
+    </div>
+
+    <div class="card c4">
+      <div class="ey" style="color:var(--c4)">REITs — Real Estate Investment Trusts (US)</div>
+      <h3>Shallow Neural Net (1 Layer) — More Predictable Than Stocks</h3>
+      <p>REITs are MORE predictable than equities — confirmed by 2025 Wiley study showing positive out-of-sample R² for all ML models vs negative for stocks in many market periods. Best results: Neural Net (1 hidden layer, R²-OOS=5.01%), Extremely Randomized Trees (4.52%), Random Forest (2.71%), Gradient Boosted Trees (2.70%). Critically: REIT NN peaks at 1 hidden layer (not 3 like equities) — shallow beats deep. XGBoost identifies EP ratio and income return as the top return predictors.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">Neural Net (1 hidden layer)</span><span class="badge bb">R²-OOS 5.01%</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">Extremely Randomized Trees</span><span class="badge bg">R²-OOS 4.52%</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">Random Forest</td><span class="badge bg">R²-OOS 2.71%</span></div>
+        <div class="mrow"><span class="mnum">✗</span><span class="mname">Deep NNs (3+ hidden layers)</span><span class="badge ba">OVERFIT FOR REITs</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">REIT Top Features (XGBoost Research)</div>
+        <div class="chips"><span class="chip">EP (Earnings/Price) Ratio</span><span class="chip">Income Return</span><span class="chip">Capacity Utilization</span><span class="chip">Real Fixed Investment</span><span class="chip">Moody's Bond Spread</span><span class="chip">Durable Goods Orders</span><span class="chip">Real Imports</span></div>
+      </div>
+    </div>
+
+    <div class="card c3">
+      <div class="ey" style="color:var(--c3)">India G-Secs / Government Securities</div>
+      <h3>GRU / Random Forest</h3>
+      <p>GRU is the best RNN variant for Treasury/G-Sec yield prediction (confirmed for India context). RBI policy and fiscal deficit trajectory are the two dominant long-term drivers. India 10Y G-Sec is highly sensitive to FII bond flows — track separately from domestic institutional (insurance/PF) flows which are structural buyers regardless of price.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">GRU (best RNN for G-Secs)</span><span class="badge bb">BEST RNN</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">Random Forest (macro driver model)</span><span class="badge bg">STRONG</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">SARIMAX (seasonal fiscal pattern)</span><span class="badge bg">SEASONAL</span></div>
+      </div>
+      <div class="chips-block"><div class="chips-title">India G-Sec Features</div>
+        <div class="chips"><span class="chip">RBI Repo Rate</span><span class="chip">India Fiscal Deficit %</span><span class="chip">FII Debt Flows</span><span class="chip">CPI Inflation</span><span class="chip">US 10Y Treasury</span><span class="chip">INR Stability</span><span class="chip">RBI OMO Operations</span></div>
+      </div>
+    </div>
+
+    <div class="card c6">
+      <div class="ey" style="color:var(--c6)">Corporate Bonds / Credit Spreads</div>
+      <h3>LSTM (HY) / Random Forest (IG)</h3>
+      <p>Investment grade (IG) and high yield (HY) credit behave differently. IG spreads: macro and Fed policy dominant — Random Forest captures the macro factor interactions well. HY spreads: issuer fundamental + default cycle — LSTM captures the sequential credit deterioration pattern. VIX is the strongest leading indicator for credit spread widening in both categories.</p>
+      <div class="mlist">
+        <div class="mrow"><span class="mnum">01</span><span class="mname">LSTM (sequential credit deterioration)</span><span class="badge bb">HY BONDS BEST</span></div>
+        <div class="mrow"><span class="mnum">02</span><span class="mname">Random Forest (IG macro factors)</span><span class="badge bb">IG BONDS BEST</span></div>
+        <div class="mrow"><span class="mnum">03</span><span class="mname">XGBoost (credit regime classification)</span><span class="badge bg">REGIMES</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SECTION 14: MASTER FRAMEWORK ══ -->
+<section id="framework">
+  <div class="sec-head"><div class="sec-icon ico4">⚙️</div><div><h2>Master Decision Framework</h2><div class="sub">5-Step Universal System — Asset-Class Agnostic</div></div></div>
+  <div class="fw">
+    <p style="color:var(--m1);max-width:700px;font-size:13px;">Before selecting any model, classify your asset using these five sequential steps. The output of each step constrains the next. Works across every asset class in this report.</p>
+    <div class="fw-grid">
+      <div class="fw-step"><div class="fw-num">01</div><h4>Regime Detection</h4><p>Run HMM (Hidden Markov Model) to classify: Trending / Ranging / Volatile / Crisis. Different model families deploy per regime. Never use one model across all four states.</p></div>
+      <div class="fw-step"><div class="fw-num">02</div><h4>Seasonality Check</h4><p>Does asset have seasonal cycle? (Agri: strong; Gas: strong; Gold: moderate; IT stocks: earnings quarter). Yes → add SARIMAX or Prophet as seasonal baseline. No → skip.</p></div>
+      <div class="fw-step"><div class="fw-num">03</div><h4>Volatility Layer</h4><p>Always run GARCH on residuals for position sizing. Non-negotiable for crude oil, natural gas, crypto, small caps, EM FX. For low-vol assets (FMCG, utilities), GARCH still handles tail risk.</p></div>
+      <div class="fw-step"><div class="fw-num">04</div><h4>Directional Model</h4><p>Trending → XGBoost or Transformer. Ranging → LSTM or BiGRU. Seasonal asset → TCN-XGBoost or SARIMAX. Crisis → reduce position to 25%; use FBM or Brownian Bridge for risk.</p></div>
+      <div class="fw-step"><div class="fw-num">05</div><h4>Ensemble &amp; Retrain</h4><p>Stack 2–3 complementary models. Weight by rolling Sharpe (last 60 days). Retrain monthly minimum; immediately after regime shifts. Feature engineering beats model complexity — always.</p></div>
+    </div>
+  </div>
+  <hr>
+  <h3 style="font-size:16px;margin-bottom:14px;letter-spacing:-.3px;">Model Complexity vs Asset Predictability</h3>
+  <div class="stat-row">
+    <div class="stat"><div class="stat-val" style="color:var(--c6)">Deep</div><div class="stat-label">Crypto · EM FX<br>High noise = needs complexity</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--c2)">Hybrid</div><div class="stat-label">Commodities · Single Stocks<br>TCN-BiLSTM / XGBoost combos</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--c1)">Medium</div><div class="stat-label">Global Indices · Forex Majors<br>XGBoost + LSTM sweet spot</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--c4)">Shallow</div><div class="stat-label">REITs · Bonds · FMCG<br>1-layer NN beats deep models</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--c3)">Simple</div><div class="stat-label">CAC 40 · TSX · Utilities<br>Logistic Regression wins</div></div>
+  </div>
+</section>
+
+<!-- ══ SECTION 15: FULL SUMMARY TABLE ══ -->
+<section id="summary-table">
+  <div class="sec-head"><div class="sec-icon ico4">📋</div><div><h2>Complete Summary Table</h2><div class="sub">All 50+ asset categories — best model, key feature, accuracy, avoid</div></div></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Asset / Exchange / Sector</th><th>Best Model</th><th>Top Feature</th><th>Dir. Acc. / MAPE</th><th>Avoid</th></tr></thead>
+      <tbody>
+        <tr class="group-header"><td colspan="5">INDIAN EXCHANGES</td></tr>
+        <tr><td class="ta">NSE — Nifty 50</td><td class="tb">TFT + XGBoost</td><td class="tc">India VIX, FII Flows</td><td class="te">60–65%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">NSE — Nifty Midcap/Smallcap</td><td class="tb">Stacking Ensemble</td><td class="tc">Retail Sentiment, Volume Surge</td><td class="te">52–57%</td><td class="td">ARIMA / Linear</td></tr>
+        <tr><td class="ta">BSE — Sensex</td><td class="tb">Stacking Ensemble (Blend)</td><td class="tc">Global Risk, Bond Spread</td><td class="te">58–63%</td><td class="td">Linear Regression</td></tr>
+        <tr><td class="ta">MCX — Multi Commodity Exchange</td><td class="tb">TCN-BiLSTM / TCN-BiGRU</td><td class="tc">USD/INR, COMEX Prices</td><td class="te">56–64%</td><td class="td">ARIMA / VAR</td></tr>
+        <tr><td class="ta">NCDEX — Agri Derivatives</td><td class="tb">Prophet + Policy Flags</td><td class="tc">Mandi Arrivals, MSP</td><td class="te">56–63%</td><td class="td">Global commodity models</td></tr>
+        <tr class="group-header g2c"><td colspan="5">US EXCHANGES</td></tr>
+        <tr><td class="ta">NYSE — S&P 500</td><td class="tb">Transformer (Decoder-Only)</td><td class="tc">Fed Rate, CPI, VIX</td><td class="te">61–67%</td><td class="td">VAR / ARIMA</td></tr>
+        <tr><td class="ta">NASDAQ — Nasdaq 100</td><td class="tb">XGBoost (short) / TFT (long)</td><td class="tc">Sentiment NLP, Earnings Surprise</td><td class="te">63–71%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">CME/NYMEX — Crude Futures</td><td class="tb">FTDNN</td><td class="tc">EIA Inventory, OPEC+ Quota</td><td class="te">53–59%</td><td class="td">VAR / ARDL</td></tr>
+        <tr><td class="ta">CBOE — Volatility Surface</td><td class="tb">Transformer + GARCH-X</td><td class="tc">VIX Term Structure, Skew</td><td class="te">MSE 0.8624</td><td class="td">LSTM alone</td></tr>
+        <tr class="group-header g3c"><td colspan="5">EUROPEAN EXCHANGES</td></tr>
+        <tr><td class="ta">LSE — FTSE 100</td><td class="tb">ANN (93.48% accuracy)</td><td class="tc">BoE Rate, GBP/USD, Oil Price</td><td class="te">93.48%</td><td class="td">Complex DL models</td></tr>
+        <tr><td class="ta">Deutsche Börse — DAX 40</td><td class="tb">ANN / IGA-SVR</td><td class="tc">EUR/USD, China PMI, IFO</td><td class="te">75–82%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Euronext — CAC 40</td><td class="tb">Logistic Regression / ANN</td><td class="tc">ECB Rate, EUR/USD</td><td class="te">70–78%</td><td class="td">Complex DL models</td></tr>
+        <tr><td class="ta">Borsa Italiana — FTSE MIB</td><td class="tb">ANN</td><td class="tc">ECB Rate, Italian Spreads</td><td class="te">72–80%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">TSX — Toronto Stock Exchange</td><td class="tb">Logistic Regression / RF</td><td class="tc">WTI Crude, Gold Price</td><td class="te">68–75%</td><td class="td">Complex DL models</td></tr>
+        <tr class="group-header g4c"><td colspan="5">ASIAN EXCHANGES</td></tr>
+        <tr><td class="ta">TSE — Nikkei 225</td><td class="tb">BiLSTM / IGA-SVR</td><td class="tc">USD/JPY, BoJ YCC Policy</td><td class="te">62–68%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">SSE — Shanghai Composite</td><td class="tb">ARIMA-GRU Hybrid</td><td class="tc">PBOC Rate, China PMI</td><td class="te">60–65%</td><td class="td">Pure LSTM</td></tr>
+        <tr><td class="ta">HKEX — Hang Seng</td><td class="tb">AGA-LSTM</td><td class="tc">China Policy Risk, DXY</td><td class="te">59–64%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">KRX — KOSPI</td><td class="tb">MEME-AO-LSTM</td><td class="tc">Chip Cycle, USD/KRW</td><td class="te">60–66%</td><td class="td">Non-global models</td></tr>
+        <tr><td class="ta">SGX / ASX — Singapore &amp; Australia</td><td class="tb">XGBoost + Commodity Lag</td><td class="tc">Iron Ore (ASX), Nifty Lag (SGX)</td><td class="te">58–64%</td><td class="td">ARIMA</td></tr>
+        <tr class="group-header g5c"><td colspan="5">CRYPTO</td></tr>
+        <tr><td class="ta">Bitcoin (BTC)</td><td class="tb">Transformer + GRU Hybrid</td><td class="tc">Fear &amp; Greed Index, VIX</td><td class="te">MAPE 0.035% (GRU)</td><td class="td">ARIMA / Linear</td></tr>
+        <tr><td class="ta">Ethereum (ETH)</td><td class="tb">GRU / Transformer+GRU</td><td class="tc">BTC Lag, DeFi TVL, Gas Fees</td><td class="te">MAPE 0.044% (GRU)</td><td class="td">BiLSTM alone</td></tr>
+        <tr><td class="ta">Litecoin / XRP / Altcoins</td><td class="tb">LSTM-GRU Hybrid</td><td class="tc">BTC Correlation, Volume</td><td class="te">MAPE 0.087% (LTC)</td><td class="td">ARIMA</td></tr>
+        <tr class="group-header"><td colspan="5">INDIAN SECTORS (NSE)</td></tr>
+        <tr><td class="ta">Banking (Bank Nifty)</td><td class="tb">XGBoost + Macro</td><td class="tc">RBI Repo Rate, FII Flows</td><td class="te">58–63%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">NBFCs / Financial Services</td><td class="tb">XGBoost + Credit Indicators</td><td class="tc">RBI Rate, AUM Growth</td><td class="te">57–62%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">IT / Technology</td><td class="tb">Transformer + NLP Sentiment</td><td class="tc">USD/INR, US IT PMI</td><td class="te">60–66%</td><td class="td">Prophet</td></tr>
+        <tr><td class="ta">Pharma / Healthcare</td><td class="tb">LSTM + Event Flags</td><td class="tc">USFDA Calendar Events</td><td class="te">56–62%</td><td class="td">SARIMA</td></tr>
+        <tr><td class="ta">FMCG (Most Predictable)</td><td class="tb">ANN / Neural Network</td><td class="tc">Rural CPI, Input Cost</td><td class="te">62–68%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Auto / EV</td><td class="tb">LSTM (M&amp;M 1531x ratio)</td><td class="tc">Monthly Auto Sales, Fuel Price</td><td class="te">57–63%</td><td class="td">Linear Models</td></tr>
+        <tr><td class="ta">Consumer Durables</td><td class="tb">LSTM (Titan 1997x ratio)</td><td class="tc">Urban CPI, Gold Price</td><td class="te">59–65%</td><td class="td">Short-lookback</td></tr>
+        <tr><td class="ta">Capital Goods / Infrastructure</td><td class="tb">TFT (multi-horizon)</td><td class="tc">Budget Capex, IIP Index</td><td class="te">58–64%</td><td class="td">HF models</td></tr>
+        <tr><td class="ta">Energy / Power / Oil &amp; Gas</td><td class="tb">XGBoost + Policy Features</td><td class="tc">Crude Price, Tariff Binary</td><td class="te">56–61%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Metals / Steel (Nifty Metal)</td><td class="tb">TCN-BiLSTM</td><td class="tc">China PMI, LME Prices</td><td class="te">56–62%</td><td class="td">SARIMA</td></tr>
+        <tr><td class="ta">Real Estate / REITs</td><td class="tb">HMM + XGBoost</td><td class="tc">Home Loan Rates, Inventory</td><td class="te">54–59%</td><td class="td">ARIMA / Prophet</td></tr>
+        <tr><td class="ta">Telecom</td><td class="tb">XGBoost + Event Flags</td><td class="tc">ARPU, Tariff Hike Binary</td><td class="te">54–60%</td><td class="td">Pure price models</td></tr>
+        <tr><td class="ta">Agri-Business / Crop Protection</td><td class="tb">Prophet + SARIMAX</td><td class="tc">Monsoon, Kharif Acreage</td><td class="te">55–61%</td><td class="td">Non-seasonal</td></tr>
+        <tr><td class="ta">Healthcare / Diagnostics</td><td class="tb">LSTM + Volume Data</td><td class="tc">Patient Volume, Flu Season</td><td class="te">56–61%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Aviation / Hospitality</td><td class="tb">XGBoost + Crude Lag</td><td class="tc">ATF Price, Load Factor</td><td class="te">53–58%</td><td class="td">LSTM (regime breaks)</td></tr>
+        <tr><td class="ta">Insurance</td><td class="tb">Random Forest</td><td class="tc">Nifty Returns, Bond Yield</td><td class="te">56–61%</td><td class="td">HF models</td></tr>
+        <tr><td class="ta">Utilities / Power Generation</td><td class="tb">Prophet (tariff cycle)</td><td class="tc">Tariff Binary, Coal Cost</td><td class="te">55–60%</td><td class="td">Momentum models</td></tr>
+        <tr><td class="ta">Cement</td><td class="tb">XGBoost + Construction Data</td><td class="tc">Housing Starts, Pet Coke</td><td class="te">56–61%</td><td class="td">ARIMA</td></tr>
+        <tr class="group-header g2c"><td colspan="5">GLOBAL SECTORS (S&amp;P 500 / GICS)</td></tr>
+        <tr><td class="ta">Technology (XLK)</td><td class="tb">Transformer + NLP</td><td class="tc">Fed Rate, Earnings Surprise</td><td class="te">63–71%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Financials (XLF)</td><td class="tb">RF-LSTM Hybrid</td><td class="tc">Yield Curve (2s10), VIX</td><td class="te">60–66%</td><td class="td">Simple ARIMA</td></tr>
+        <tr><td class="ta">Healthcare (XLV)</td><td class="tb">XGBoost + FDA Events</td><td class="tc">FDA Calendar Binary</td><td class="te">58–64%</td><td class="td">Non-event models</td></tr>
+        <tr><td class="ta">Energy (XLE)</td><td class="tb">GARCH + FTDNN</td><td class="tc">WTI Crude, OPEC+ News</td><td class="te">55–62%</td><td class="td">VAR</td></tr>
+        <tr><td class="ta">Consumer Staples (XLP)</td><td class="tb">ANN / Shallow NN</td><td class="tc">CPI, Input Costs</td><td class="te">63–69%</td><td class="td">Deep NNs</td></tr>
+        <tr><td class="ta">Industrials (XLI)</td><td class="tb">TFT (multi-horizon)</td><td class="tc">ISM PMI, Capex Data</td><td class="te">59–65%</td><td class="td">HF models</td></tr>
+        <tr><td class="ta">Materials (XLB)</td><td class="tb">TCN-BiLSTM + China PMI</td><td class="tc">Copper Price, China PMI</td><td class="te">57–63%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Consumer Discretionary (XLY)</td><td class="tb">XGBoost + Sentiment</td><td class="tc">Retail Sales, Savings Rate</td><td class="te">58–64%</td><td class="td">Non-sentiment</td></tr>
+        <tr><td class="ta">Real Estate / REITs (XLRE)</td><td class="tb">Shallow NN (1 layer)</td><td class="tc">EP Ratio, Income Return</td><td class="te">R²-OOS 5.01%</td><td class="td">Deep NNs (3+ layers)</td></tr>
+        <tr><td class="ta">Utilities (XLU)</td><td class="tb">SARIMAX / Prophet</td><td class="tc">10Y Treasury Yield</td><td class="te">60–66%</td><td class="td">Momentum models</td></tr>
+        <tr><td class="ta">Communication Services (XLC)</td><td class="tb">Transformer + NLP</td><td class="tc">Ad Revenue Cycle, Subs Data</td><td class="te">60–66%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Semiconductors (SOXX)</td><td class="tb">LSTM + Supply Chain</td><td class="tc">Book-to-Bill Ratio, TSMC</td><td class="te">58–64%</td><td class="td">Non-supply-chain</td></tr>
+        <tr class="group-header g4c"><td colspan="5">ENERGY COMMODITIES</td></tr>
+        <tr><td class="ta">Crude Oil (WTI/Brent)</td><td class="tb">FTDNN + GARCH</td><td class="tc">EIA Inventory, OPEC+</td><td class="te">53–59%</td><td class="td">VAR / ARDL (proven worse)</td></tr>
+        <tr><td class="ta">Natural Gas (Henry Hub)</td><td class="tb">SARIMA + GARCH</td><td class="tc">HDD/CDD, EIA Storage</td><td class="te">52–57%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Coal (ICE / Newcastle)</td><td class="tb">XGBoost + Import Data</td><td class="tc">China Imports, Baltic Dry</td><td class="te">54–59%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Refined Products (Gasoline/Diesel)</td><td class="tb">CNN + GARCH</td><td class="tc">Crack Spread, Inventory</td><td class="te">54–59%</td><td class="td">Non-crack-spread models</td></tr>
+        <tr class="group-header g6c"><td colspan="5">PRECIOUS &amp; BASE METALS</td></tr>
+        <tr><td class="ta">Gold (XAU / COMEX / MCX)</td><td class="tb">CNN-LSTM / BiGRU</td><td class="tc">US Real Yields, DXY, CB Buying</td><td class="te">62–68%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Silver (XAG / COMEX / MCX)</td><td class="tb">BiGRU</td><td class="tc">Gold/Silver Ratio, Solar PMI</td><td class="te">60–66%</td><td class="td">VAR</td></tr>
+        <tr><td class="ta">Platinum / Palladium</td><td class="tb">BiGRU / XGBoost + Geo Flags</td><td class="tc">Auto Sales, Russia Supply</td><td class="te">53–62%</td><td class="td">Pure price models</td></tr>
+        <tr><td class="ta">Copper (LME / COMEX)</td><td class="tb">TCN-BiLSTM</td><td class="tc">China PMI, LME Stocks</td><td class="te">57–63%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Zinc / Aluminium / Nickel</td><td class="tb">BiGRU / XGBoost + Energy Cost</td><td class="tc">Energy Cost, LME Stocks</td><td class="te">53–60%</td><td class="td">SARIMA</td></tr>
+        <tr><td class="ta">Lead / Tin</td><td class="tb">SARIMAX / XGBoost + Supply</td><td class="tc">Auto Production, Export Permits</td><td class="te">52–61%</td><td class="td">Complex DL</td></tr>
+        <tr><td class="ta">Iron Ore (SGX / DCE)</td><td class="tb">TCN-BiLSTM + China Steel</td><td class="tc">China Steel Output, PMI</td><td class="te">55–61%</td><td class="td">Non-China models</td></tr>
+        <tr class="group-header g2c"><td colspan="5">GLOBAL AGRICULTURAL COMMODITIES</td></tr>
+        <tr><td class="ta">Wheat / Corn / Rice (CME)</td><td class="tb">TCN-XGBoost</td><td class="tc">USDA WASDE, Rainfall</td><td class="te">MAPE 5.3%</td><td class="td">ARIMA (MAPE 8.9%)</td></tr>
+        <tr><td class="ta">Soybean / Palm Oil</td><td class="tb">SARIMAX + XGBoost</td><td class="tc">USDA S&amp;D, ENSO, Biodiesel</td><td class="te">57–63%</td><td class="td">Linear models</td></tr>
+        <tr><td class="ta">Coffee / Cocoa / Sugar / Cotton</td><td class="tb">LSTM + Weather NLP</td><td class="tc">Origin Weather, Crop Reports</td><td class="te">53–62%</td><td class="td">VAR (crisis fails)</td></tr>
+        <tr><td class="ta">Livestock / Dairy (CME)</td><td class="tb">SARIMAX + Feed Cost</td><td class="tc">Corn Price, USDA Inventories</td><td class="te">55–60%</td><td class="td">Non-seasonal models</td></tr>
+        <tr class="group-header g3c"><td colspan="5">INDIA AGRICULTURAL COMMODITIES</td></tr>
+        <tr><td class="ta">Jeera / Turmeric / Coriander</td><td class="tb">Prophet + Export Data</td><td class="tc">Acreage, Export Demand</td><td class="te">56–63%</td><td class="td">Global spice models</td></tr>
+        <tr><td class="ta">Chana / Pulses</td><td class="tb">Prophet + Policy Flags</td><td class="tc">Australia Crop, Import Duty</td><td class="te">56–61%</td><td class="td">Non-policy models</td></tr>
+        <tr><td class="ta">Onion / Tomato / Potato</td><td class="tb">Prophet + Mandi Arrivals</td><td class="tc">Mandi Data, Cold Storage</td><td class="te">55–62%</td><td class="td">Non-India models</td></tr>
+        <tr><td class="ta">Mustard / Groundnut / Soybean</td><td class="tb">SARIMAX + MSP Data</td><td class="tc">MSP Announcement, Palm Oil</td><td class="te">55–60%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Guar / Castor / Cotton India</td><td class="tb">XGBoost + US Rig Count / China</td><td class="tc">Rig Count (Guar), China Demand</td><td class="te">55–62%</td><td class="td">Domestic-only models</td></tr>
+        <tr><td class="ta">Wheat / Rice India (Physical)</td><td class="tb">Prophet + FCI/Govt Data</td><td class="tc">FCI Stocks, Export Policy</td><td class="te">55–62%</td><td class="td">Global grain models</td></tr>
+        <tr class="group-header g4c"><td colspan="5">FOREX PAIRS</td></tr>
+        <tr><td class="ta">EUR/USD · GBP/USD · USD/JPY (Majors)</td><td class="tb">ALFA (Attention-LSTM)</td><td class="tc">Rate Differential, CB NLP Tone</td><td class="te">63–73%</td><td class="td">Simple ARIMA</td></tr>
+        <tr><td class="ta">USD/INR (INR Pair)</td><td class="tb">GRU-LSTM Hybrid</td><td class="tc">FII Flows, RBI Intervention</td><td class="te">62–68%</td><td class="td">Non-India models</td></tr>
+        <tr><td class="ta">AUD/USD · CAD/USD · NZD/USD</td><td class="tb">GRU (30 timestep)</td><td class="tc">Iron Ore/Crude, China PMI</td><td class="te">60–66%</td><td class="td">BiLSTM</td></tr>
+        <tr><td class="ta">EM FX (MXN/ZAR/TRY/BRL/CNY)</td><td class="tb">XGBoost / Gradient Boosting</td><td class="tc">Political Risk, Carry Trade</td><td class="te">57–64%</td><td class="td">Models w/o political risk</td></tr>
+        <tr class="group-header g6c"><td colspan="5">BONDS · REITs · FIXED INCOME</td></tr>
+        <tr><td class="ta">US Treasury Yield (10Y)</td><td class="tb">Random Forest / GRU</td><td class="tc">Fed Rate, Core CPI, GDP</td><td class="te">R²=0.576</td><td class="td">Deep NNs (over-param)</td></tr>
+        <tr><td class="ta">US REITs (XLRE)</td><td class="tb">Neural Net (1 hidden layer)</td><td class="tc">EP Ratio, Income Return</td><td class="te">R²-OOS 5.01%</td><td class="td">Deep NNs (3+ layers)</td></tr>
+        <tr><td class="ta">India G-Secs</td><td class="tb">GRU / Random Forest</td><td class="tc">RBI Rate, Fiscal Deficit</td><td class="te">62–68%</td><td class="td">ARIMA</td></tr>
+        <tr><td class="ta">Corporate Bonds (HY / IG)</td><td class="tb">LSTM (HY) / RF (IG)</td><td class="tc">VIX, Moody's Spread</td><td class="te">58–65%</td><td class="td">Non-credit models</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout callout-green" style="margin-top:20px">
+    <strong>The Universal Principle Across All 50+ Asset Categories:</strong> Every asset class in this research confirms the same finding — <strong>domain-specific feature engineering delivers more accuracy improvement than upgrading model architecture.</strong> A well-featured XGBoost with USFDA calendar events beats a Transformer trained only on price/volume for pharma stocks. A SARIMA with EIA storage data beats LSTM for natural gas. A Random Forest with mandi arrival data beats any global model for India agri commodities. Know your asset's DNA first — then choose your model. The feature set is the moat; the model is just the execution layer.
+  </div>
+</section>
+
+<footer>COMPLETE ML MODEL ENCYCLOPEDIA · NSE · BSE · MCX · NCDEX · NYSE · NASDAQ · CME/NYMEX · LSE · DAX · CAC · TSE · SSE · HKEX · KRX · CRYPTO · FOREX · BONDS · REITS · 50+ ASSET CLASSES · 2024–2026 RESEARCH</footer>
+</div><!-- /main -->
+</body>
+</html>

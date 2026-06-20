@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Trading stack monitor</title>
+<style>
+  :root {
+    --bg: #0e0f10;
+    --surface: #161718;
+    --border: #2a2b2c;
+    --text: #e7e7e5;
+    --muted: #9a9a96;
+    --green: #4caf6e;
+    --red: #e25c5c;
+    --mono: "SF Mono", "Consolas", "Menlo", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 32px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  button {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button:hover { border-color: #444; }
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .metric .label { font-size: 12px; color: var(--muted); }
+  .metric .value { font-size: 26px; font-weight: 600; margin-top: 4px; }
+  .section-title {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 24px 0 10px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .card .left { min-width: 0; }
+  .card .name { font-size: 14px; font-weight: 500; }
+  .card .meta { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.up { background: rgba(76,175,110,0.15); color: var(--green); }
+  .badge.down { background: rgba(226,92,92,0.15); color: var(--red); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot.up { background: var(--green); }
+  .dot.down { background: var(--red); }
+  .error {
+    background: rgba(226,92,92,0.1);
+    border: 1px solid rgba(226,92,92,0.3);
+    color: var(--red);
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .timestamp { font-size: 12px; color: var(--muted); margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Trading stack monitor</h1>
+      <div class="sub" id="endpointLabel">Polling backend...</div>
+    </div>
+    <button id="refreshBtn">Refresh now</button>
+  </header>
+
+  <div class="error" id="errorBox"></div>
+
+  <div class="summary" id="summary"></div>
+  <div id="sections"></div>
+  <div class="timestamp" id="timestamp"></div>
+</div>
+
+<script>
+// Change this if your backend runs on a different host/port
+
+const API_URL = "http://192.168.50.82:9098/status";
+const POLL_INTERVAL_MS = 5000;
+
+document.getElementById("endpointLabel").textContent = "Source: " + API_URL;
+
+function badge(up, label) {
+  if (up === null) return `<span class="badge" style="background:rgba(255,255,255,0.08);color:#9a9a96;">n/a</span>`;
+  return `<span class="badge ${up ? "up" : "down"}"><span class="dot ${up ? "up" : "down"}"></span>${label || (up ? "Up" : "Down")}</span>`;
+}
+
+function card(name, meta, up, badgeLabel) {
+  return `
+    <div class="card">
+      <div class="left">
+        <div class="name">${name}</div>
+        ${meta ? `<div class="meta">${meta}</div>` : ""}
+      </div>
+      ${badge(up, badgeLabel)}
+    </div>`;
+}
+
+function sectionTitle(t) {
+  return `<div class="section-title">${t}</div>`;
+}
+
+function render(data) {
+  const infraEntries = Object.entries(data.infra);
+  const infraUp = infraEntries.filter(([, v]) => v).length;
+
+  const screens = data.screens;
+  const screenUp = screens.filter(s => s.screen_up).length;
+
+  const cppEntries = Object.entries(data.cpp);
+  const cppUp = cppEntries.filter(([, v]) => v).length;
+
+  document.getElementById("summary").innerHTML = `
+    <div class="metric"><div class="label">Infra</div><div class="value">${infraUp}/${infraEntries.length}</div></div>
+    <div class="metric"><div class="label">Screen sessions</div><div class="value">${screenUp}/${screens.length}</div></div>
+    <div class="metric"><div class="label">C++ processes</div><div class="value">${cppUp}/${cppEntries.length}</div></div>
+  `;
+
+  let html = sectionTitle("Infrastructure");
+  html += `<div class="grid">`;
+  infraEntries.forEach(([name, up]) => {
+    html += card(name[0].toUpperCase() + name.slice(1), "process / systemd check", up);
+  });
+  html += `</div>`;
+
+  html += sectionTitle("Screen sessions");
+  html += `<div class="grid">`;
+  screens.forEach(s => {
+    const meta = s.script + (s.port ? ` · port ${s.port}` : "");
+    html += card(s.name, meta, s.screen_up);
+  });
+  html += `</div>`;
+
+  html += sectionTitle("C++ processes");
+  html += `<div class="grid">`;
+  cppEntries.forEach(([name, up]) => {
+    html += card(name, "native process", up);
+  });
+  html += `</div>`;
+
+  document.getElementById("sections").innerHTML = html;
+  document.getElementById("timestamp").textContent = "Last updated: " + new Date().toLocaleTimeString();
+  document.getElementById("errorBox").style.display = "none";
+}
+
+async function fetchStatus() {
+  try {
+    const res = await fetch(API_URL, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    render(data);
+  } catch (err) {
+    const box = document.getElementById("errorBox");
+    box.style.display = "block";
+    box.textContent = "Could not reach backend at " + API_URL + " (" + err.message + "). Is status_server.py running?";
+  }
+}
+
+document.getElementById("refreshBtn").addEventListener("click", fetchStatus);
+fetchStatus();
+setInterval(fetchStatus, POLL_INTERVAL_MS);
+</script>
+</body>
+</html>

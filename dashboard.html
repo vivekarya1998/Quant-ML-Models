@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Trading Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Inter,sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    min-height:100vh;
+}
+
+.header{
+    background:#111827;
+    padding:25px 40px;
+    border-bottom:1px solid #374151;
+}
+
+.header h1{
+    font-size:32px;
+}
+
+.header p{
+    margin-top:8px;
+    color:#94a3b8;
+}
+
+.container{
+    width:95%;
+    margin:auto;
+    margin-top:35px;
+
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:25px;
+}
+
+.card{
+
+    background:#1e293b;
+    border-radius:15px;
+    padding:25px;
+
+    border:1px solid #334155;
+
+    transition:.3s;
+}
+
+.card:hover{
+
+    transform:translateY(-6px);
+
+    border-color:#38bdf8;
+
+    box-shadow:0 0 20px rgba(56,189,248,.25);
+
+}
+
+.card h2{
+
+    margin-bottom:10px;
+
+    color:#38bdf8;
+
+}
+
+.card p{
+
+    color:#cbd5e1;
+
+    margin-bottom:25px;
+
+    line-height:1.6;
+
+}
+
+.btn{
+
+    display:inline-block;
+
+    padding:12px 20px;
+
+    background:#2563eb;
+
+    color:white;
+
+    text-decoration:none;
+
+    border-radius:8px;
+
+    font-weight:600;
+
+}
+
+.btn:hover{
+
+    background:#1d4ed8;
+
+}
+
+.footer{
+
+    text-align:center;
+
+    margin:40px;
+
+    color:#94a3b8;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+
+<h1>📈 Algo Trading Dashboard</h1>
+
+<p>
+High Frequency Trading Control Panel
+</p>
+
+</div>
+
+
+<div class="container">
+
+<div class="card">
+<h2>📊 Live Trading Dashboard</h2>
+
+<p>
+Main trading screen with Spot/Future analytics.
+</p>
+
+<a class="btn" href="/">
+Open Dashboard
+</a>
+
+</div>
+
+
+<div class="card">
+<h2>🤖 ML Model Analysis</h2>
+
+<p>
+View machine learning predictions and analytics.
+</p>
+
+<a class="btn" href="/mlmodel">
+Open
+</a>
+
+</div>
+
+
+<div class="card">
+<h2>📈 Complete Trading Analysis</h2>
+
+<p>
+Advanced statistics and model evaluation.
+</p>
+
+<a class="btn" href="/mlmodel2">
+Open
+</a>
+
+</div>
+
+
+<div class="card">
+<h2>📚 ML Encyclopedia</h2>
+
+<p>
+Knowledge base for trading models and indicators.
+</p>
+
+<a class="btn" href="/mlmodel3">
+Open
+</a>
+
+</div>
+
+
+<div class="card">
+<h2>🖥 Server Status</h2>
+
+<p>
+Monitor Redis, Kafka, PostgreSQL, Screen Sessions and C++ Processes.
+</p>
+
+<a class="btn" href="/server-status">
+Open
+</a>
+
+</div>
+
+
+<div class="card">
+<h2>⚙ Settings</h2>
+
+<p>
+Application configuration and preferences.
+</p>
+
+<a class="btn" href="/settings">
+Open
+</a>
+
+</div>
+
+</div>
+
+<div class="footer">
+
+Trading Platform © 2026
+
+</div>
+
+</body>
+</html>
